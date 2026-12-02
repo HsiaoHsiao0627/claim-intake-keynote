@@ -57,7 +57,7 @@ const SOURCES = [
   { name: '道路救援', chips: ['理賠歷史 1,039 筆', '保單條款'] },
   {
     name: '汽車第三人責任險',
-    chips: ['紙本掃描', '理賠歷史 1,041 筆', '保單條款', '判決書 969 份'],
+    chips: ['紙本掃描', '理賠歷史 1,041 筆', '保單條款', '近十年判決書 969 份'],
   },
 ];
 
@@ -132,7 +132,7 @@ export const S07Architecture: React.FC<SlideProps> = ({ step }) => (
                 >
                   各 700 筆訓練
                 </span>
-                <span>其餘 339／297 筆不給模型看，留作驗證</span>
+                <span>其餘 339／341 筆不給模型看，留作驗證</span>
               </div>
             </Build>
           </div>
@@ -166,9 +166,9 @@ export const S07Architecture: React.FC<SlideProps> = ({ step }) => (
           <div style={{ flex: 1 }}>
             <Build step={step} at={4} delay={0.14} distance={18}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18 }}>
-                <Node title="規則代理人" question="能不能賠" sub="Mistral・QLoRA" tone="accent" />
-                <Node title="理賠代理人" question="該賠多少" sub="Gemma・LoRA" tone="accent" />
-                <Node title="法官代理人" question="合不合理" sub="Gemini 3.5" tone="accent" />
+                <Node title="規則代理人" question="能不能賠" sub="Ministral・QLoRA" tone="accent" />
+                <Node title="理賠代理人" question="該賠多少" sub="Gemma LoRA・GBM 區間" tone="accent" />
+                <Node title="法官代理人" question="合不合理" sub="Tukey IQR・17 項詐欺規則" tone="accent" />
               </div>
             </Build>
           </div>

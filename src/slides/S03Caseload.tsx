@@ -11,7 +11,7 @@ export const S03Caseload: React.FC<SlideProps> = ({ step }) => (
   <CenterSlide>
     <Build step={step} at={0} distance={16}>
       <p className="caption" style={{ marginBottom: 36 }}>
-        全台車險理賠，一年的案量
+        2024 年汽車保險已付賠款次數
       </p>
     </Build>
 
@@ -25,7 +25,7 @@ export const S03Caseload: React.FC<SlideProps> = ({ step }) => (
           duration={1.8}
           className="stat accent"
         />
-        <span style={{ fontSize: 114, fontWeight: 500, color: 'var(--accent)' }}>萬件</span>
+        <span style={{ fontSize: 114, fontWeight: 500, color: 'var(--accent)' }}>萬次</span>
       </div>
     </Build>
 
@@ -45,18 +45,18 @@ export const S03Caseload: React.FC<SlideProps> = ({ step }) => (
         <div>
           <div className="stat-sm">1,600</div>
           <div className="footnote" style={{ marginTop: 18, fontSize: 31 }}>
-            全台產險理賠人員
+            全台產險理賠人員（全險種）
             <br />
             約占內勤人力 15%
           </div>
         </div>
 
         <div>
-          <div className="stat-sm">6,200</div>
+          <div className="stat-sm">3 小時</div>
           <div className="footnote" style={{ marginTop: 18, fontSize: 31 }}>
-            平均每個工作日
+            一件第三人責任險
             <br />
-            的賠款次數
+            複雜案件的人工初審時間
           </div>
         </div>
       </div>

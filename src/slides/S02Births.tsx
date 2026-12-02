@@ -26,13 +26,14 @@ export const S02Births: React.FC<SlideProps> = ({ step }) => (
       </div>
     </Build>
 
-    <div style={{ width: 620, marginTop: 72 }}>
+    <div style={{ width: 880, marginTop: 72 }}>
       <Hairline step={step} at={2} />
     </div>
 
     <Build step={step} at={2} delay={0.2} distance={16}>
-      <p className="footnote" style={{ marginTop: 38, fontSize: 36 }}>
-        2030 年，台灣工作人口再減 <span style={{ color: 'var(--ink-1)' }}>123 萬</span>
+      <p className="footnote" style={{ marginTop: 38, fontSize: 32 }}>
+        國發會推估：2028 年人口紅利結束，2030 年工作年齡人口再減{' '}
+        <span style={{ color: 'var(--ink-1)' }}>123 萬</span>
       </p>
     </Build>
   </CenterSlide>

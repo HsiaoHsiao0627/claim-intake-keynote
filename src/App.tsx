@@ -32,6 +32,8 @@ import { S15Interception } from './slides/S15Interception';
 import { S16Expansion } from './slides/S16Expansion';
 import { S17Business } from './slides/S17Business';
 import { S18Close } from './slides/S18Close';
+import { S19DataSplit } from './slides/S19DataSplit';
+import { S20Economics } from './slides/S20Economics';
 
 const SLIDE_COMPONENTS: React.FC<SlideProps>[] = [
   S01Cover,
@@ -52,6 +54,8 @@ const SLIDE_COMPONENTS: React.FC<SlideProps>[] = [
   S16Expansion,
   S17Business,
   S18Close,
+  S19DataSplit,
+  S20Economics,
 ];
 
 const IDLE_MS = 2200;
@@ -381,7 +385,7 @@ export function App() {
               >
                 <div>
                   <div style={{ fontSize: 13, letterSpacing: '0.1em', color: 'var(--ink-2)' }}>
-                    18 PAGES · 8:00
+                    18 PAGES · 8:00 ＋ 2 備用
                   </div>
                   <h2 style={{ fontSize: 30, fontWeight: 600, marginTop: 6 }}>
                     理賠案件預測與防詐系統

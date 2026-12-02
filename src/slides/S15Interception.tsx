@@ -8,6 +8,6 @@ export const S15Interception: React.FC<SlideProps> = ({ step }) => (
     value={100}
     title="資格判定與缺件攔截"
     detail="636 筆盲測的受理資格全數判對，26 筆缺件案例 100% 攔截，零漏放"
-    footnote="對金融客戶而言，漏放一件的代價遠高於多轉一件人工"
+    footnote="零漏放需與轉人工率一併判讀；轉人工率仍在驗證中（見備用頁）"
   />
 );

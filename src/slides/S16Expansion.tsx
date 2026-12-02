@@ -11,8 +11,8 @@ const MODULES = [
 export const S16Expansion: React.FC<SlideProps> = ({ step }) => (
   <TitledSlide
     step={step}
-    headline="抽換知識庫，即複製到下一個產業"
-    lede="所有「收單據、對規章、算錢撥款」的部門，本質上在做同一件事。"
+    headline="同一套治理架構，複製到下一個產業"
+    lede="代理人分工與稽核流程可直接沿用；條款、規則與歷史資料需要重新建置與微調。"
     gap={72}
     footer={
       <Build step={step} at={2} distance={18}>

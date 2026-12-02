@@ -12,17 +12,17 @@ const GROUPS = [
     at: 1,
     name: '第三人責任險',
     items: [
-      { code: '保單條款', label: '承保範圍與肇責比例認定' },
-      { code: '鑑定書', label: '失能等級與勞動力減損' },
-      { code: '判決 #969', label: '近五年同傷勢民事判例參照' },
+      { code: '保單條款', label: '承保範圍與責任認定' },
+      { code: '失能鑑定', label: '失能等級與勞動力減損' },
+      { code: '民事判例', label: '近十年 969 份判例庫比對' },
     ],
   },
   {
     at: 2,
     name: '道路救援',
     items: [
-      { code: '條款 §14-2', label: '承保範圍與里程、次數上限' },
-      { code: '除外 §08-1', label: '不保事項零命中驗證' },
+      { code: '承保條款', label: '里程與使用次數上限核對' },
+      { code: '除外責任', label: '不保事項零命中驗證' },
       { code: '收費標準', label: '拖吊與急修項目金額試算' },
     ],
   },
@@ -31,7 +31,7 @@ const GROUPS = [
 export const S08Evidence: React.FC<SlideProps> = ({ step }) => (
   <TitledSlide
     step={step}
-    headline="每一句結論，都綁定唯一證據"
+    headline="每一句結論，都綁定明確證據"
     lede="白盒的定義不是 AI 說了算，而是 AI 必須把出處攤開。"
     gap={72}
   >

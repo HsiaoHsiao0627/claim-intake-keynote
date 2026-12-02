@@ -11,8 +11,8 @@ const LAYERS = [
 export const S17Business: React.FC<SlideProps> = ({ step }) => (
   <TitledSlide
     step={step}
-    headline="高毛利合規 SaaS"
-    lede="微調開源小模型壓低成本，地端部署打消金融與政府客戶的資安顧慮。"
+    headline="訂閱制商業模式，可雲端也可地端"
+    lede="現況部署在 Google Cloud Run；地端私有化是金融與政府客戶的導入選項。"
     gap={64}
   >
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 120 }}>
@@ -52,12 +52,12 @@ export const S17Business: React.FC<SlideProps> = ({ step }) => (
       <div>
         <Build step={step} at={2} distance={22}>
           <div>
-            <div style={{ fontSize: 30, color: 'var(--ink-2)', letterSpacing: '0.04em' }}>
-              以年案量 15 萬件的客戶估算
+            <div style={{ fontSize: 30, color: 'var(--accent)', letterSpacing: '0.04em' }}>
+              模擬估算・年案量 15 萬件
             </div>
-            <div style={{ marginTop: 26, display: 'flex', alignItems: 'baseline', gap: 14 }}>
+            <div style={{ marginTop: 18, display: 'flex', alignItems: 'baseline', gap: 14 }}>
               <CountUpNumber
-                to={45500}
+                to={45000}
                 run={step >= 2}
                 delay={0.2}
                 duration={1.6}
@@ -68,11 +68,14 @@ export const S17Business: React.FC<SlideProps> = ({ step }) => (
             <div style={{ marginTop: 16, fontSize: 38, color: 'var(--ink-1)', fontWeight: 500 }}>
               每年釋放的重複初審工時
             </div>
+            <div style={{ marginTop: 10, fontSize: 26, color: 'var(--ink-3)' }}>
+              15 萬件 ×（人工平均 20 分 − AI 2 分）÷ 60
+            </div>
           </div>
         </Build>
 
         <Build step={step} at={3} distance={22}>
-          <div style={{ marginTop: 56, paddingTop: 44, borderTop: '1px solid var(--hair)' }}>
+          <div style={{ marginTop: 34, paddingTop: 30, borderTop: '1px solid var(--hair)' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
               <CountUpNumber
                 to={23.7}
@@ -86,6 +89,9 @@ export const S17Business: React.FC<SlideProps> = ({ step }) => (
             </div>
             <div style={{ marginTop: 16, fontSize: 38, color: 'var(--ink-1)', fontWeight: 500 }}>
               相當於不增員，就多出的全職審核戰力
+            </div>
+            <div style={{ marginTop: 10, fontSize: 26, color: 'var(--ink-3)' }}>
+              45,000 ÷ 1,900 工時／人年
             </div>
           </div>
         </Build>

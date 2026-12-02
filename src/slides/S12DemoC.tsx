@@ -18,7 +18,7 @@ export const S12DemoC: React.FC<SlideProps> = ({ step }) => (
       {
         agent: '規則代理人',
         text: '第三人責任險不承保本車駕駛人，建議拒賠',
-        seconds: '44.9s',
+        seconds: '98.7s',
         flagged: true,
       },
       {
@@ -28,7 +28,7 @@ export const S12DemoC: React.FC<SlideProps> = ({ step }) => (
       },
     ]}
     verdict="轉人工複核"
-    verdictNote="建議賠付 NT$ 0"
+    verdictNote="全程 1 分 48 秒；建議賠付 NT$ 0"
     loop={{ start: 69.5, end: 90 }}
   />
 );

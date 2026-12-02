@@ -13,18 +13,18 @@ import type { SlideProps } from '../components/Layout';
 const OUTCOMES = [
   {
     color: 'var(--green)',
-    name: '可放行',
-    desc: '證據齊備、金額落在合理區間，系統自動結案',
+    name: '建議放行',
+    desc: '證據齊備、金額落在合理區間，承辦人一鍵覆核結案',
   },
   {
     color: 'var(--red)',
     name: '退回重算',
-    desc: '金額試算有誤或單據缺漏，退回補正後重跑',
+    desc: '第三人責任險試算有誤，退回理賠代理人重跑，最多 3 次',
   },
   {
     color: 'var(--amber)',
     name: '轉人工',
-    desc: '觸及風險門檻或證據不足，誠實交回專人判斷',
+    desc: '觸及風險門檻、證據不足或缺件，交回專人判斷',
   },
 ];
 
@@ -65,7 +65,7 @@ export const S09Routing: React.FC<SlideProps> = ({ step }) => (
               <span
                 style={{
                   flexShrink: 0,
-                  width: 200,
+                  width: 240,
                   fontSize: 46,
                   fontWeight: 600,
                   color: item.color,
