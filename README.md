@@ -22,7 +22,18 @@ npm run dev
 | 用途 | 網址 |
 | --- | --- |
 | **正式播放（有動畫）** | `http://localhost:5173/` |
-| 輸出 PDF／印講義 | `http://localhost:5173/?static=1` |
+| 單頁靜態檢視 | `http://localhost:5173/?static=1` |
+| 全部 20 頁平鋪（列印用） | `http://localhost:5173/?print=1` |
+
+## 輸出 PDF
+
+`?print=1` 會把 20 頁垂直平鋪，每頁剛好 1920×1080、動畫全部攤平成最終狀態。瀏覽器直接 Ctrl-P 就能存成 PDF，或用 headless Chrome：
+
+```powershell
+Start-Process -FilePath "C:\Program Files\Google\Chrome\Application\chrome.exe" -ArgumentList @("--headless=new","--disable-gpu","--no-sandbox","--user-data-dir=C:\Windows\Temp\chromepdf1","--no-pdf-header-footer","--virtual-time-budget=30000","--print-to-pdf=C:\Windows\Temp\deck-export.pdf","http://localhost:5173/?print=1") -Wait -NoNewWindow
+```
+
+輸出為 1440×810 pt（16:9）、文字可選取。輸出路徑不能有空白，`Start-Process` 會把含空白的參數拆開，Chrome 會誤判成多個網址而失敗——先輸出到 `C:\Windows\Temp` 再搬走。
 
 `?static=1` 會關閉所有動畫、把每頁攤平成最終狀態，控制列會顯示「靜態模式」標籤。看到那個標籤就代表動畫是被刻意關掉的。
 

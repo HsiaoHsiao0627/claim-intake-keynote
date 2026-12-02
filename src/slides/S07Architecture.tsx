@@ -234,7 +234,7 @@ export const S07Architecture: React.FC<SlideProps> = ({ step }) => (
         <Build step={step} at={6} distance={20}>
           <div className="arch-side">
             <div style={{ fontSize: 24, fontWeight: 600, color: 'var(--clay)' }}>驗證</div>
-            <div style={{ marginTop: 10, fontSize: 36, fontWeight: 600 }}>300 筆驗證資料</div>
+            <div style={{ marginTop: 10, fontSize: 36, fontWeight: 600 }}>680 筆驗證資料</div>
             <div style={{ marginTop: 10, fontSize: 24, color: 'var(--ink-2)', lineHeight: 1.5 }}>
               模型沒看過的案件，逐筆比對代理人輸出與實際核定結果
             </div>

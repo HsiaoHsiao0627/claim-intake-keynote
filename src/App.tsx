@@ -13,7 +13,7 @@ import {
 import { SLIDES_META } from './data/slidesData';
 import { APPLE_EASE } from './components/MotionPrimitives';
 import type { SlideProps } from './components/Layout';
-import { STATIC_MODE } from './utils';
+import { PRINT_MODE, STATIC_MODE } from './utils';
 import { S01Cover } from './slides/S01Cover';
 import { S02Births } from './slides/S02Births';
 import { S03Caseload } from './slides/S03Caseload';
@@ -60,7 +60,38 @@ const SLIDE_COMPONENTS: React.FC<SlideProps>[] = [
 
 const IDLE_MS = 2200;
 
+/**
+ * Print layout: every slide stacked, one per physical page. Used by
+ * `npm run pdf` and by anyone hitting ?print=1 and pressing Ctrl-P.
+ */
+function PrintDeck() {
+  useEffect(() => {
+    document.documentElement.classList.add('print-mode');
+    return () => document.documentElement.classList.remove('print-mode');
+  }, []);
+
+  return (
+    <div className="print-root">
+      {SLIDE_COMPONENTS.map((Slide, i) => {
+        const meta = SLIDES_META[i];
+        return (
+          <div
+            key={meta.id}
+            className="print-page"
+            style={{ ['--accent' as string]: meta.accent } as React.CSSProperties}
+          >
+            <div className="stage-wash" />
+            <Slide step={meta.builds - 1} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function App() {
+  if (PRINT_MODE) return <PrintDeck />;
+
   const [index, setIndex] = useState(0);
   const [step, setStep] = useState(0);
   const [replayKey, setReplayKey] = useState(0);

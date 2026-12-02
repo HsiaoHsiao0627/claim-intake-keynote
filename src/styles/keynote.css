@@ -299,6 +299,7 @@ body,
   font-size: 28px;
   font-weight: 500;
   color: var(--ink-2);
+  white-space: nowrap;
 }
 
 .pill--accent {
@@ -564,4 +565,50 @@ body,
 
 .overview-card:hover {
   background: #fff;
+}
+
+/* ============================ Print / PDF ============================ */
+
+.print-root {
+  width: 1920px;
+  background: var(--ivory);
+}
+
+.print-page {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--ivory);
+  break-after: page;
+  page-break-after: always;
+}
+
+.print-page:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
+html.print-mode,
+html.print-mode body,
+html.print-mode #root {
+  height: auto;
+  overflow: visible;
+}
+
+@page {
+  size: 1920px 1080px;
+  margin: 0;
+}
+
+@media print {
+  html.print-mode,
+  html.print-mode body {
+    background: #fff;
+  }
+
+  .print-page {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
