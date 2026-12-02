@@ -4,7 +4,15 @@
 
 隊伍：理賠玲錯誤，一定喬到斌果　｜　東吳大學　資管四A 蕭姵萱　×　財精三A 蔡盛棋
 
-## 執行
+## 線上版
+
+**https://hsiaohsiao0627.github.io/claim-intake-keynote/**
+
+push 到 `main` 會自動 build 並部署（`.github/workflows/deploy.yml`）。現場用這個網址就不必在筆電上跑 dev server，臨時換機器或用手機熱點也能開。
+
+加 `?static=1` 同樣可以關掉動畫輸出 PDF。
+
+## 本機執行
 
 ```bash
 npm install
