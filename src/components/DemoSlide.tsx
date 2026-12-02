@@ -14,6 +14,9 @@ import { STATIC_MODE } from '../utils';
 const DEMO_W = 1440;
 const DEMO_H = 1080;
 
+/** Respects the Vite base path, so the embed survives GitHub Pages. */
+const DEMO_URL = `${import.meta.env.BASE_URL}demo/tpl_motion_demo.html`;
+
 const frameHeight = (width: number) => Math.round((width * DEMO_H) / DEMO_W);
 
 const Chrome: React.FC = () => (
@@ -85,7 +88,7 @@ export const DemoStill: React.FC<{ at: number; width: number; caption?: string }
           ref={ref}
           className="browser__frame"
           title="系統實際畫面"
-          src={`/demo/tpl_motion_demo.html?still&t=${at}`}
+          src={`${DEMO_URL}?still&t=${at}`}
           width={width}
           height={frameHeight(width)}
           scrolling="no"
@@ -140,8 +143,8 @@ const DemoLoop: React.FC<{ start: number; end: number; width: number }> = ({
   }, [start, end, seek]);
 
   const src = STATIC_MODE
-    ? `/demo/tpl_motion_demo.html?still&t=${end - 2}`
-    : `/demo/tpl_motion_demo.html?rec&t=${start}`;
+    ? `${DEMO_URL}?still&t=${end - 2}`
+    : `${DEMO_URL}?rec&t=${start}`;
 
   return (
     <div className="browser" style={{ width }}>
