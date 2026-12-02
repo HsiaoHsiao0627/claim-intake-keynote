@@ -20,7 +20,20 @@ export const S01Cover: React.FC<SlideProps> = ({ step }) => (
       </Build>
     </div>
 
-    <BuildMask step={step} at={0} duration={1.25}>
+    <Build step={step} at={0} distance={12} duration={0.9}>
+      <p
+        style={{
+          marginBottom: 46,
+          fontSize: 34,
+          color: 'var(--ink-2)',
+          letterSpacing: '0.01em',
+        }}
+      >
+        東吳大學 2026 第四屆「AI時代：校園智慧創新」黑客松競賽
+      </p>
+    </Build>
+
+    <BuildMask step={step} at={0} delay={0.12} duration={1.25}>
       <h1 className="display">理賠案件預測與防詐系統</h1>
     </BuildMask>
 
