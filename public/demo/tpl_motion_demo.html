@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第三人責任險・理賠自動審核 Demo（4:3・100 秒）</title>
+<!--
+  4:3（1440×1080）HTML 動態展示，100 秒。所有動畫由同一條時間軸驅動，可拖曳、暫停、重播。
+  視窗內是 staff.html#tpl 的真實介面（版面、class、文案取自 frontend/staff.html、tpl_v2.js、common.js、ui_kit.js）。
+  審核過程的特色卡片＝真實元件放大：cs-progress 進度卡、agent-reply 代理人卡、cs-head 結論。
+  操作：空白鍵 播放／暫停、R 重播、← → 前後 2 秒、H 隱藏控制列。
+  錄影：網址加 ?rec 隱藏控制列與滑鼠、1.5 秒後自動開始；?t=30 從第 30 秒開始。
+  案例取自 TPL_V2_DEMO_CASES（全部虛構）；代理人回覆的金額、引用、秒數為示意。
+-->
+<style>
+:root{
+  /* 舞台：Claude 米白極簡 */
+  --cream:#F0EEE6; --ivory:#FAF9F5; --slate:#141413; --stone:#73726C; --hair:#E3DED3; --clay:#D97757;
+  --serif:"Noto Serif TC","Source Han Serif TC","PMingLiU",serif;
+  /* 真實介面（staff.html） */
+  --ink:#16232e; --ink-soft:#4a5b68; --line:#d8dee2; --surface:#ffffff; --page:#f3f6f7; --accent:#0f5c56; --accent-soft:#e3efed;
+  --warn-bg:#fdf3e3; --warn-ink:#7a4a06; --err-bg:#fbeaea; --err-ink:#8a2c22; --chip:#eef1f2;
+  --ui:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0b0c;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1440px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--cream);
+  font-family:var(--ui);color:var(--slate);-webkit-font-smoothing:antialiased}
+.bg{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 38%,#F5F3EC 0%,#F0EEE6 55%,#E9E6DC 100%)}
+#cam{position:absolute;left:0;top:0;width:1440px;height:1080px;transform-origin:0 0}
+#ov{position:absolute;inset:0;pointer-events:none}
+#ov > *{position:absolute}
+
+/* ================= 瀏覽器視窗 ================= */
+.win{position:absolute;left:120px;top:128px;width:1200px;height:860px;border-radius:16px;overflow:hidden;background:#fff;
+  border:1px solid var(--hair);box-shadow:0 1px 3px rgba(60,50,30,.06),0 30px 80px rgba(60,50,30,.16)}
+.chrome{height:46px;background:var(--ivory);border-bottom:1px solid #EAE6DC;display:flex;align-items:center;gap:14px;padding:0 16px;position:relative}
+.chrome .dots{display:flex;gap:7px}.chrome .dots i{width:12px;height:12px;border-radius:50%;background:#DDD8CD}
+.chrome .navb{display:flex;gap:12px;color:#A8A398}.chrome .navb svg{width:15px;height:15px}
+.chrome .url{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:520px;height:30px;border-radius:999px;background:var(--cream);
+  display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:#5E5D59}
+.chrome .url svg{width:12px;height:12px}
+.vp{position:absolute;top:46px;left:0;right:0;bottom:0;overflow:hidden;background:var(--page)}
+#page{position:absolute;left:0;top:0;width:1198px;background:var(--page);color:var(--ink);font-family:var(--ui);line-height:1.6;padding-bottom:40px}
+.hide{display:none !important}
+
+/* --- staff.html 頁首 --- */
+.topbar{max-width:1120px;margin:0 auto;padding:28px 20px 0}
+.mode-badge{display:inline-block;font-size:12px;background:var(--accent-soft);color:var(--accent);padding:4px 10px;border-radius:999px;margin-bottom:8px;font-weight:600}
+.topbar h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.uk-nav{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.uk-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 14px 7px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--ink-soft)}
+.uk-pill svg{width:12px;height:12px}
+.tabs{display:flex;gap:4px;margin-top:18px;border-bottom:1px solid var(--line)}
+.tab{border:1px solid transparent;border-bottom:none;padding:10px 18px;font-size:15px;color:var(--ink-soft);border-radius:10px 10px 0 0;margin-bottom:-1px}
+.tab.sel{background:#fff;border-color:var(--line);color:var(--ink);font-weight:600}
+#agentStatus{margin-top:14px}
+/* AgentStatus（common.js） */
+.as{background:#fff;border:1px solid #d8dee2;border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:13px;color:#16232e}
+.as.compact{padding:8px 12px}
+.as-sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.as-meta{margin-left:auto;color:#4a5b68;font-size:12px}.as-meta b{font-weight:400;color:#0f5c56}
+.as-allok{display:inline-flex;align-items:center;gap:7px;font-weight:700;color:#0f5c56}
+.as-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.as-cell{border-radius:9px;padding:8px 10px;background:#f3f6f7}
+.as-name{display:flex;align-items:center;gap:7px;font-weight:700}.as-state{color:#4a5b68;font-size:12px;margin-top:2px}
+.as-dot{width:9px;height:9px;border-radius:50%;background:#1f8a5b;flex:none;display:inline-block}
+
+/* --- 版面＋demo 側欄 --- */
+.page-layout{max-width:1120px;margin:0 auto;padding:24px 20px 20px;display:flex;align-items:flex-start;gap:24px}
+.shell{flex:1 1 auto;min-width:0;max-width:760px}
+.demo-sidebar{width:260px;flex:0 0 260px;position:relative}
+.demo-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.demo-badge{display:inline-block;font-size:11px;background:var(--accent-soft);color:var(--accent);padding:3px 9px;border-radius:999px;margin-bottom:10px;font-weight:600}
+.demo-card h2{font-size:15px;margin:0 0 6px}
+.demo-hint{font-size:12px;color:var(--ink-soft);margin:0 0 14px}
+.demo-list{display:flex;flex-direction:column;gap:8px}
+.demo-item{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink)}
+.demo-item.active{border-color:var(--accent);background:var(--accent-soft)}
+.demo-item-title{font-size:13px;font-weight:600;margin-bottom:4px}
+.demo-item-desc{font-size:11.5px;color:var(--ink-soft);line-height:1.4}
+.demo-tag{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;margin-bottom:6px}
+.demo-tag.approve{background:var(--accent-soft);color:var(--accent)}.demo-tag.review{background:var(--warn-bg);color:var(--warn-ink)}.demo-tag.incomplete{background:var(--err-bg);color:var(--err-ink)}
+.demo-reset{margin-top:12px;padding:9px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);font-size:12.5px;text-align:center}
+
+/* --- 表單（staff.html .card/.field ＋ tpl_v2.js .v2f） --- */
+#root{position:relative}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px 8px;margin-bottom:16px}
+.sec-title{font-size:15px;font-weight:700;margin:0 0 14px;display:flex;align-items:baseline;gap:8px}
+.sec-title small{font-weight:400;font-size:12px;color:var(--ink-soft)}
+.row2,.row3,.row4{display:grid}.row2{grid-template-columns:1fr 1fr;gap:14px}
+.row3{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.row4{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.field{margin-bottom:14px;min-width:0}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;white-space:nowrap}
+.req{color:var(--err-ink);margin-left:2px}.opt{font-weight:400;color:var(--ink-soft);font-size:11.5px;margin-left:6px}
+.inp{position:relative;height:43px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px;color:var(--ink);
+  display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.inp:empty:before{content:attr(data-ph);color:#8f9ba3}
+.inp.sel{padding-right:32px}
+.inp.sel:after{content:"";position:absolute;right:14px;top:50%;width:6px;height:6px;border-right:1.6px solid #7d8a94;border-bottom:1.6px solid #7d8a94;transform:translateY(-70%) rotate(45deg)}
+.inp.ta{align-items:flex-start;padding:9px 12px;white-space:normal;line-height:1.55}
+.inp.ta2{height:70px}.inp.ta3{height:94px}
+.inp.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.divider{border-top:1px solid var(--line);margin:16px 0 16px}
+.cov{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;margin-bottom:8px;align-items:center}
+.linkbtn{color:var(--accent);font-size:13px;padding:4px 0;display:inline-block}.linkbtn.rm{color:#8a2c22}
+.victim{border:1px solid var(--line);border-radius:10px;padding:14px 14px 4px;margin-bottom:12px;background:var(--page)}
+.victim-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;background:#fff;white-space:nowrap}
+.chip .bx{width:13px;height:13px;border:1.5px solid #8f9ba3;border-radius:3px;position:relative;background:#fff}
+.chip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.chip.on .bx{background:var(--accent);border-color:var(--accent)}
+.chip.on .bx:after{content:"";position:absolute;left:3px;top:0;width:3px;height:7px;border-right:1.6px solid #fff;border-bottom:1.6px solid #fff;transform:rotate(45deg)}
+.doc{border-top:1px solid var(--line);padding:10px 0}
+.docs .doc:first-child{border-top:0}
+.doc-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.doc-name{font-weight:600;font-size:13.5px}.doc-when{font-size:12px;color:var(--ink-soft)}
+.doc-need{font-size:11px;font-weight:700;color:var(--warn-ink);background:var(--warn-bg);border-radius:999px;padding:1px 8px;display:none}
+.doc.need .doc-need{display:inline}
+.doc-btn{margin-left:auto;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px}
+.doc-files{margin-top:6px;display:none}.doc.has .doc-files{display:block}
+.uk-file{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;color:var(--ink)}
+.uk-file svg{width:14px;height:14px;color:var(--ink-soft)}.uk-file .sz{color:var(--ink-soft);font-size:12px}
+.doc-manual{margin-top:8px}.doc-manual summary{font-size:12.5px;color:var(--accent);margin-bottom:8px}
+.primary{width:100%;padding:13px;border-radius:10px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;text-align:center;margin-bottom:14px}
+.primary.busy{opacity:.55}
+
+/* --- 送出後確認卡（staff.html .confirm ＋ ui_kit.js .caseid） --- */
+.confirm{position:absolute;left:0;right:0;top:0;text-align:center;padding:12px 4px 20px}
+.confirm .check{width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px}
+.confirm .check.warn{background:#fdf3e3;color:#7a4a06}
+.confirm h2{font-size:19px;margin:0 0 8px}
+.confirm > p{color:var(--ink-soft);font-size:14px;margin:0 0 4px}
+.caseid{display:inline-block;margin-top:14px;padding:8px 14px;background:var(--page);border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:14px;min-width:60px}
+.caseid:after{content:"複製";margin-left:10px;font:600 11.5px/1 var(--ui);color:var(--accent);background:var(--accent-soft);padding:4px 8px;border-radius:6px;vertical-align:1px}
+.live{margin-top:16px;text-align:left}
+.v2-status{font-size:13.5px;line-height:1.75;background:var(--page);border-radius:8px;padding:14px 16px}
+.slot{position:relative}
+.slot > .cs-progress,.slot > .cs-head{position:absolute;left:0;right:0;top:0}
+.claim-summary-raw{margin-top:12px;font-size:12px;color:var(--ink-soft)}
+
+/* --- 代理人說明（common.js _ensureAgentReplyStyles，原樣） --- */
+.cs-head{border-radius:10px;padding:14px 16px;margin-bottom:12px;line-height:1.6}
+.cs-head.ok{background:#e3efed;color:#0f5c56}.cs-head.warn{background:#fdf3e3;color:#7a4a06}
+.cs-verdict{font-size:17px;font-weight:700}
+.cs-amount{font-size:14px;margin-top:2px;color:#16232e}
+.cs-amount b{font-size:22px;font-variant-numeric:tabular-nums;margin:0 2px}
+.cs-amount span{color:#4a5b68;font-size:13px}.cs-amount.muted{color:#4a5b68;font-size:13px}
+.cs-why{font-size:13px;margin-top:6px}
+.cs-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;font-size:13px;margin-bottom:4px}
+.cs-meta div{min-width:0}.cs-meta span{color:#4a5b68;margin-right:8px}
+.cs-progress{background:#fff;border:1px solid #d8dee2;border-radius:10px;padding:14px 16px 12px;margin-bottom:12px}
+.cs-progress-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.cs-progress-label{font-weight:700;font-size:14.5px;color:#16232e}
+.cs-progress-pct{font-size:20px;font-weight:700;color:#0f5c56;font-variant-numeric:tabular-nums}
+.cs-bar{position:relative;height:10px;border-radius:999px;background:#e7ecee;overflow:hidden}
+.cs-bar-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#0f5c56,#2f8a80)}
+.cs-bar i{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+.cs-steps{display:flex;justify-content:space-between;gap:6px;margin-top:8px;font-size:12px;color:#8a979f}
+.cs-steps span.done{color:#0f5c56}.cs-steps span.done:before{content:"✓ "}
+.cs-steps span.now{color:#16232e;font-weight:700}
+.cs-progress-note{font-size:12px;color:#4a5b68;margin-top:6px;min-height:19px}
+.agent-replies{margin-top:14px}
+.agent-replies-title{font-weight:700;font-size:13.5px;margin-bottom:8px}
+.agent-reply{background:#fff;border:1px solid #d8dee2;border-left-width:4px;border-radius:8px;padding:10px 14px;margin-bottom:8px}
+.agent-reply.ok{border-left-color:#0f5c56}.agent-reply.warn{border-left-color:#c48a1d}.agent-reply.bad{border-left-color:#8a2c22}.agent-reply.muted{border-left-color:#a9b4bb}
+.agent-reply-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.agent-reply-role{font-size:12px;color:#4a5b68}
+.agent-reply-status{margin-left:auto;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:#eef1f2;color:#4a5b68}
+.agent-reply.ok .agent-reply-status{background:#e3efed;color:#0f5c56}.agent-reply.warn .agent-reply-status{background:#fdf3e3;color:#7a4a06}.agent-reply.bad .agent-reply-status{background:#fbeaea;color:#8a2c22}
+.agent-reply .ar-p{margin:4px 0;font-size:13.5px;line-height:1.7}
+.v2-list{margin:2px 0 2px 18px;padding:0}
+.v2-cite{color:#0f5c56;font-weight:600}
+.v2-details{margin:6px 0;font-size:12.5px}.v2-details summary{color:#4a5b68}
+.v2-meta{font-size:11.5px;color:#4a5b68}
+.v2-pre{white-space:pre-wrap;background:#f3f6f7;border-radius:6px;padding:8px;font-size:12px;margin:6px 0 0;font-family:var(--mono);line-height:1.75}
+.agent-replies > .v2-details .v2-pre{background:#fff;border:1px solid #e3e8ea}
+.v2-tbl{border-collapse:collapse;font-size:12.5px;margin:4px 0}
+.v2-tbl td,.v2-tbl th{border-bottom:1px solid #e3e8ea;padding:3px 8px;text-align:right;font-variant-numeric:tabular-nums}
+.v2-tbl td:first-child,.v2-tbl th:first-child{text-align:left}
+.v2-tbl tr.sum td{font-weight:700;border-bottom:0}
+.hl{background:linear-gradient(transparent 55%,rgba(217,119,87,.30) 55%) no-repeat;background-size:0% 100%}
+
+/* 游標 */
+#cursor{position:absolute;left:-4px;top:-2px;width:34px;height:34px;transform-origin:4px 2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.ripple{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid rgba(20,20,19,.35);background:rgba(20,20,19,.06)}
+
+/* ================= 舞台前景（Claude 米白極簡） ================= */
+.scrim{inset:0;background:rgba(240,238,230,.80);backdrop-filter:blur(6px)}
+.title{left:0;right:0;top:300px;text-align:center}
+#t1{font-family:var(--serif);font-size:92px;font-weight:700;letter-spacing:.02em;color:var(--slate)}
+#t2{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:56px}
+#t2 .ag{width:330px;background:#fff;border:1px solid var(--hair);border-radius:22px;padding:26px 30px 28px;text-align:left;box-shadow:0 1px 2px rgba(60,50,30,.05)}
+#t2 .ag i{display:block;font-style:normal;font-family:var(--mono);font-size:17px;color:var(--clay);font-weight:700;letter-spacing:.06em}
+#t2 .ag b{display:block;font-family:var(--serif);font-size:44px;font-weight:700;color:var(--slate);margin-top:8px;line-height:1.2}
+#t2 .ag span{display:block;font-size:23px;color:var(--stone);margin-top:10px}
+#t2 .ar{font-size:38px;color:#B5B0A4}
+#t3{margin-top:48px;font-size:22px;color:var(--stone);letter-spacing:.12em}
+.chap{left:40px;top:30px;display:flex;align-items:center;gap:14px;padding:9px 24px 9px 9px;border-radius:999px;background:var(--ivory);border:1px solid var(--hair);
+  box-shadow:0 6px 22px rgba(60,50,30,.10)}
+.chap .n{width:48px;height:48px;border-radius:50%;background:var(--slate);color:var(--ivory);display:grid;place-items:center;font-weight:700;font-size:17px;font-family:var(--mono)}
+.chap .ct{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--slate);line-height:1.25}.chap .cs{font-size:15px;color:var(--stone)}
+.chap .out{margin-left:10px;font-size:16px;font-weight:700;padding:6px 15px;border-radius:999px}
+.chap .out.ok{background:var(--accent);color:#fff}.chap .out.warn{background:#c48a1d;color:#fff}
+.speed{right:40px;top:40px;display:flex;align-items:center;gap:10px;padding:11px 20px;border-radius:999px;background:var(--slate);color:var(--ivory);font-size:16px;font-weight:600}
+.speed svg{width:18px;height:14px}.speed small{font-weight:400;opacity:.7;font-size:14.5px}
+/* 真實元件放大（特色卡片） */
+.lift{position:absolute;left:181px;width:1077px}
+.lift-in{width:718px;transform:scale(1.5);transform-origin:0 0;font-size:13.5px;line-height:1.75;color:var(--ink);font-family:var(--ui)}
+.lift .cs-progress,.lift .agent-reply{box-shadow:0 2px 4px rgba(40,35,20,.05),0 18px 44px rgba(40,35,20,.14)}
+.lift .cs-head{box-shadow:0 18px 44px rgba(40,35,20,.12)}
+.lift .slot{position:relative}
+.deck .agent-reply{position:absolute;left:0;right:0;top:0;margin:0;transform-origin:50% 0}
+/* 結尾 */
+.sumc{top:290px;width:404px;height:350px;background:#fff;border:1px solid var(--hair);border-radius:24px;padding:28px 30px;box-shadow:0 1px 2px rgba(60,50,30,.05),0 24px 60px rgba(60,50,30,.10)}
+.sumc .st{display:inline-block;font-size:16px;font-weight:700;padding:6px 14px;border-radius:999px}
+.sumc .st.ok{background:var(--accent);color:#fff}.sumc .st.warn{background:#c48a1d;color:#fff}
+.sumc .s-t{font-family:var(--serif);font-size:25px;font-weight:700;margin-top:20px}
+.sumc .s-l{font-size:14px;color:var(--stone);margin-top:24px}
+.sumc .s-big{font-family:var(--serif);font-size:40px;font-weight:700;margin-top:2px}
+.sumc .s-big.ok{color:var(--accent)}
+.sumc .s-f{font-size:15.5px;color:#5E5D59;margin-top:12px;line-height:1.55}
+.sumc .s-id{position:absolute;left:30px;bottom:24px;font-family:var(--mono);font-size:13px;color:#A8A398}
+.tagline{left:0;right:0;top:712px;text-align:center;font-family:var(--serif);font-size:48px;font-weight:700;color:var(--slate);letter-spacing:.02em}
+
+/* 控制列 */
+#ctl{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(20,20,19,.82);backdrop-filter:blur(8px);
+  color:#fff;padding:8px 16px;border-radius:999px;font:13px/1 system-ui,sans-serif;opacity:0;transition:opacity .3s;z-index:9}
+#ctl.vis{opacity:1}
+#ctl button{background:none;border:0;color:#fff;font-size:15px;cursor:pointer;width:26px;padding:0}
+#ctl input{width:460px;accent-color:#D97757}
+#ctl #tm{font-variant-numeric:tabular-nums;min-width:104px}
+body.rec #ctl{display:none}body.rec{cursor:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg"></div>
+  <div id="cam">
+    <div class="win" id="win">
+      <div class="chrome">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="navb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></span>
+        <span class="url"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>claim-intake-v2 ／ staff.html#tpl</span>
+      </div>
+      <div class="vp"><div id="page"></div></div>
+    </div>
+    <div id="ripples"></div>
+    <svg id="cursor" viewBox="0 0 34 34"><path d="M4 2 L4 27 L10.6 20.6 L15.2 31 L19.8 29 L15.3 18.8 L24.5 18.8 Z" fill="#141413" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+  </div>
+
+  <div id="ov">
+    <div class="scrim" id="scrim"></div>
+    <div class="title" id="title">
+      <div id="t1">理賠，交給三位代理人。</div>
+      <div id="t2">
+        <div class="ag"><i>01</i><b>規則代理人</b><span>判斷能不能賠</span></div><div class="ar">→</div>
+        <div class="ag"><i>02</i><b>理賠代理人</b><span>建議賠多少</span></div><div class="ar">→</div>
+        <div class="ag"><i>03</i><b>法官代理人</b><span>稽核金額與詐欺風險</span></div>
+      </div>
+      <div id="t3">第三人責任險・理賠自動審核</div>
+    </div>
+    <div class="chap" id="chap0"><div class="n">01</div><div><div class="ct">文件齊全的案件</div><div class="cs">骨折住院・本車肇責 70%</div></div><div class="out ok">自動放行</div></div>
+    <div class="chap" id="chap1"><div class="n">02</div><div><div class="ct">重大傷害</div><div class="cs">失能 7 級・請求勞動力減損</div></div><div class="out warn">轉人工</div></div>
+    <div class="chap" id="chap2"><div class="n">03</div><div><div class="ct">不在承保範圍</div><div class="cs">受傷的是本車駕駛人</div></div><div class="out warn">轉人工</div></div>
+    <div class="speed" id="speed"><svg viewBox="0 0 18 14"><path d="M1 1l7 6-7 6zM10 1l7 6-7 6z" fill="currentColor"/></svg>審核過程加速播放<small id="speedNote"></small></div>
+    <div id="lifts"></div>
+    <div class="sumc" id="sum0" style="left:62px"></div>
+    <div class="sumc" id="sum1" style="left:518px"></div>
+    <div class="sumc" id="sum2" style="left:974px"></div>
+    <div class="tagline" id="tagline">能放行的，自動放行；該由人看的，一件不漏。</div>
+  </div>
+</div>
+
+<div id="ctl"><button id="bPlay" title="播放／暫停（空白鍵）">❚❚</button><input id="scrub" type="range" min="0" max="100" step="0.01" value="0"><span id="tm">0.0 / 100.0</span><button id="bRe" title="重播（R）">↺</button></div>
+
+<script>
+// ============================================================
+// 資料：TPL_V2_DEMO_CASES（frontend/tpl_v2.js，全部虛構）
+// ============================================================
+const COV31 = "31-汽車第三人責任保險(傷害)-自用", COV32 = "32-汽車第三人責任保險(財損)-自用";
+const CASES = [
+  { item: 0, id: "CLM-3F1A9C07B2", claimDisp: "NT$ 380,000",
+    f: { policy_no: "DEMO-TPL-0001", applicant_name: "王小明（示範）", cov1_t: COV31, cov1_a: "2000000", cov2_t: COV32, cov2_a: "200000",
+      accident_date: "2026/08/12", accident_area: "臺北市", fault: "有違規肇事責任", own: "70", other: "30", third: "0", ctpl: "已申請或立案", ctpl_paid: "52000",
+      desc: "被保險人駕駛自小客車於路口左轉時，未禮讓直行機車，雙方擦撞，機車騎士倒地受傷，由救護車送醫。",
+      role: "第三人", gender: "M", age: "34", injury: "醫療", dis: "", injury_desc: "右側脛骨骨折，接受開放性復位內固定手術", inv: "1", days: "5", opd: "6", hosp: "示範綜合醫院",
+      ap_kind: "初步分析研判表", ap_conc: "本車左轉未讓直行車先行，為肇事主因；機車未注意車前狀況，為肇事次因",
+      dg_date: "2026/08/12", dg_name: "右側脛骨骨折", dg_adv: "住院5日，接受開放性復位內固定手術，出院後宜休養三個月，需專人照護一個月，門診追蹤治療",
+      sal_avg: "42000", sal_per: "2021/03 至今", claim: "380000", email: "demo1@example.com", phone: "" },
+    items: ["2", "3", "5", "8"], attach: ["accident_proof", "diagnosis", "salary", "medical_receipt", "care_proof"], manual: ["accident_proof", "diagnosis", "salary"], cov2: true },
+  { item: 2, id: "CLM-7D24E0B95C", claimDisp: "NT$ 2,800,000",
+    f: { policy_no: "DEMO-TPL-0003", applicant_name: "林志強（示範）", cov1_t: COV31, cov1_a: "3000000", cov2_t: "", cov2_a: "",
+      accident_date: "2025/11/20", accident_area: "高雄市", fault: "有違規肇事責任", own: "100", other: "0", third: "0", ctpl: "已申請或立案", ctpl_paid: "400000",
+      desc: "被保險人闖紅燈撞擊直行機車，機車騎士頸部受傷，經治療後遺存失能。",
+      role: "第三人", gender: "M", age: "52", injury: "失能", dis: "7級", injury_desc: "頸椎第五、六節損傷併左上肢無力", inv: "2", days: "21", opd: "24", hosp: "示範醫學中心",
+      ap_kind: "肇事責任鑑定書", ap_conc: "被保險人闖越紅燈，為肇事原因；機車騎士無肇事因素",
+      dg_date: "2026/05/30", dg_name: "頸椎損傷併左上肢無力", dg_adv: "共住院21日，經治療後左上肢肌力仍不足，宜長期復健，遺存失能",
+      sal_avg: "51000", sal_per: "2015/06 至今", claim: "2800000", email: "demo3@example.com", phone: "" },
+    items: ["2", "3", "5", "6", "8"], attach: ["accident_proof", "diagnosis", "salary", "labor_loss", "medical_receipt"], manual: ["accident_proof", "diagnosis", "salary"], cov2: false },
+  { item: 3, id: "CLM-A06C51F3E8", claimDisp: "NT$ 90,000",
+    f: { policy_no: "DEMO-TPL-0004", applicant_name: "張家豪（示範）", cov1_t: COV31, cov1_a: "2000000", cov2_t: "", cov2_a: "",
+      accident_date: "2026/06/18", accident_area: "新北市", fault: "有違規肇事責任", own: "100", other: "0", third: "0", ctpl: "未申請", ctpl_paid: "",
+      desc: "被保險人夜間駕車自撞路旁護欄，車上無其他乘客，無其他車輛或行人涉入。",
+      role: "本車駕駛人", gender: "M", age: "29", injury: "醫療", dis: "", injury_desc: "胸部挫傷、右腕扭傷", inv: "0", days: "0", opd: "2", hosp: "示範醫院",
+      ap_kind: "初步分析研判表", ap_conc: "駕駛人未注意車前狀況自撞護欄，為單一事故",
+      dg_date: "2026/06/18", dg_name: "胸部挫傷、右腕扭傷", dg_adv: "宜休養一週，門診追蹤", sal_avg: "", sal_per: "", claim: "90000", email: "demo4@example.com", phone: "" },
+    items: ["2", "8"], attach: ["accident_proof", "diagnosis"], manual: ["accident_proof", "diagnosis"], cov2: false },
+];
+const DEMO_ITEMS = [
+  ["approve", "文件齊全", "骨折住院・本車肇責 70%", "機車騎士右脛骨骨折住院 5 天，事故證明、診斷證明、薪資證明齊全"],
+  ["incomplete", "缺件", "沒附診斷證明", "請求醫療費用與精神慰撫金，但只有事故證明，沒有診斷證明與收據"],
+  ["review", "專人審核", "失能 7 級・重大傷害", "頸椎損傷遺存失能，請求勞動力減損，金額大、需專人審核"],
+  ["incomplete", "不在承保範圍", "受傷的是本車駕駛人", "單一事故，只有本車駕駛人受傷，第三人責任險不賠被保險人自己"],
+];
+const CLAIM_ITEMS = [["1", "財物損失"], ["2", "醫療費用"], ["3", "看護費用"], ["4", "療養費用"], ["5", "工作損失"],
+  ["6", "勞動力減損"], ["7", "扶養費"], ["8", "精神慰撫金"], ["9", "其他"]];
+const ITEM_NAME = Object.fromEntries(CLAIM_ITEMS);
+const DOC_TYPES = [
+  ["accident_proof", "事故證明", "當事人登記聯單／初步分析研判表／肇事責任鑑定書，任一份"],
+  ["diagnosis", "診斷證明書", "有人受傷時"],
+  ["salary", "薪資／在職證明", "請求工作損失時"],
+  ["medical_receipt", "醫療費用收據", "請求醫療費用時"],
+  ["care_proof", "看護證明／療養必要性證明", "請求看護或療養費用時"],
+  ["settlement", "和解書／調解書／法院判決書", "請求精神慰撫金，或尚無事故證明時"],
+  ["labor_loss", "勞動能力減損鑑定書", "請求勞動力減損時"],
+  ["death", "死亡證明書／繼承系統表", "受害人死亡時"],
+  ["dependency", "扶養關係證明（戶籍謄本）", "請求扶養費時"],
+  ["property", "財損估價單／修復收據", "請求財物損失時"],
+];
+function needOf(c) {
+  const it = new Set(c.items);
+  return { accident_proof: true, diagnosis: true, salary: it.has("5"), medical_receipt: it.has("2"), care_proof: it.has("3") || it.has("4"),
+    settlement: it.has("8"), labor_loss: it.has("6"), death: false, dependency: it.has("7"), property: it.has("1") };
+}
+const SELECTS = new Set(["accident_area", "fault", "ctpl", "role", "gender", "injury", "dis", "ap_kind"]);
+const DEFAULTS = { inv: "0", days: "0", opd: "0" };
+const ORDER = ["policy_no", "applicant_name", "cov1_t", "cov1_a", "cov2_t", "cov2_a", "accident_date", "accident_area", "fault", "own", "other", "third",
+  "ctpl", "ctpl_paid", "desc", "role", "gender", "age", "injury", "dis", "injury_desc", "inv", "days", "opd", "hosp", "#chips",
+  "ap_kind", "ap_conc", "dg_date", "dg_name", "dg_adv", "sal_avg", "sal_per", "claim", "email", "phone"];
+
+// 規則代理人收到的案件描述（backend/tpl_v2.py build_case_query 的格式，節錄）
+function buildQuery(c, hlRole) {
+  const f = c.f, role = hlRole ? `<span class="hl">身分 ${f.role}</span>` : `身分 ${f.role}`;
+  return ["[案件基本資料]", `[事故日期] ${f.accident_date.replace(/\//g, "-")}`, `[事故地區] ${f.accident_area}`, `[肇責判定] ${f.fault}`,
+    `[肇責比例] 本車 ${f.own}%／對方 ${f.other}%／第三方 ${f.third}%`, `[強制險案件] ${f.ctpl.startsWith("已") ? "已立案" : "未申請"}`,
+    "", "[事故經過]", f.desc, "", "[受害人資料]（共 1 位）",
+    `[受害人1] ${role}／性別 ${f.gender}／年齡 ${f.age}／傷勢類型 ${f.injury}／失能等級 ${f.dis || "無"}`,
+    `  [傷勢描述] ${f.injury_desc}`, `  [就醫紀錄] 住院 ${f.inv} 次（共 ${f.days} 日）、門診 ${f.opd} 次｜醫療院所 ${f.hosp}`,
+    `  [請求項目] ${c.items.map(k => ITEM_NAME[k]).join("、")}`, "", "[事故證明]", `[${f.ap_kind}] ${f.ap_conc}`,
+    "", "[診斷證明書]", `[診斷日期] ${f.dg_date}`, `[診斷病名] ${f.dg_name}`, `[醫囑] ${f.dg_adv}`].join("\n");
+}
+
+// 代理人回覆（common.js _tplV2Replies / _judgeParagraphs 的句型；金額、引用、秒數為示意）
+const cite = s => `<span class="v2-cite">[${s}]</span>`;
+const ul = xs => `<ul class="v2-list">${xs.map(x => `<li>${x}</li>`).join("")}</ul>`;
+const tbl = rows => `<table class="v2-tbl"><tr><th></th><th>精神慰撫金</th><th>其他體傷</th></tr>${rows.map(r => `<tr${r[3] ? ' class="sum"' : ""}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>`;
+const RES = [
+  { ok: true, amount: 236400, why: "", sim: [1.5, 9, 92, 27.6, 3.8], speed: "實際約 2 分 14 秒", cards: [
+    ["規則代理人", "判斷能不能賠", "ok", "理賠", ["我的判斷是「<strong>理賠</strong>」。", `依據的規則：${ul(["受害人為第三人，屬第三人責任險承保範圍", "事故證明、診斷證明齊全"])}`,
+      `理由：本車左轉未讓直行車先行，為肇事主因 ${cite("clause-1")}；傷勢與請求項目相符 ${cite("claim-2")}。`,
+      `<details class="v2-details"><summary>這次檢索到的證據（2 項被引用）</summary></details>`, `<span class="v2-meta">⏱ 檢索 2.8 秒、推論 39.0 秒、合計 41.8 秒</span>`]],
+    ["理賠代理人", "建議賠多少", "ok", "審核等級：一般", ["建議任意險賠付 <strong>NT$ 236,400</strong>，合理範圍 NT$ 198,000 – NT$ 271,000。",
+      tbl([["肇責前損害（理算引擎估計）", "NT$ 200,000", "NT$ 212,000"], ["乘本車肇責後", "NT$ 140,000", "NT$ 148,400"], ["扣除強制險（只扣體傷）", "—", "−NT$ 52,000"], ["任意險", "NT$ 140,000", "NT$ 96,400", 1]]),
+      `<span class="v2-meta">⏱ 合計 12.5 秒</span>`]],
+    ["法官代理人", "稽核金額與詐欺風險", "ok", "同意放行", ["我拿 12 筆歷史相似案件比對，合理金額區間是 NT$ 180,000 到 NT$ 290,000（中位數 NT$ 231,000），這次的建議金額 NT$ 236,400 落在區間內。",
+      "我實際檢查了 9 條詐欺規則，沒有命中的項目。", "我也看了理賠代理人的推理過程，引用的案例與條款跟它說的一致。",
+      `綜合以上，<span class="hl">我同意這個金額，可以放行。</span>`, `<span class="v2-meta">⏱ 合計 1.8 秒</span>`]]] },
+  { ok: false, amount: 2164000, why: "規則代理人判斷可以受理，理賠代理人也給了金額，但法官代理人稽核後建議轉人工，原因見下方「法官代理人」的說明。",
+    sim: [1.5, 11, 97.3, 29.1, 4.2], speed: "實際約 2 分 23 秒", cards: [
+    ["規則代理人", "判斷能不能賠", "ok", "理賠", ["我的判斷是「<strong>理賠</strong>」。", `依據的規則：${ul(["受害人為第三人，屬第三人責任險承保範圍", "肇事責任鑑定書：被保險人闖越紅燈為肇事原因"])}`,
+      `理由：鑑定書認定機車騎士無肇事因素 ${cite("clause-1")}；失能鑑定與請求勞動力減損相符 ${cite("claim-1")}。`, `<span class="v2-meta">⏱ 檢索 3.1 秒、推論 41.1 秒、合計 44.2 秒</span>`]],
+    ["理賠代理人", "建議賠多少", "ok", "審核等級：高", ["建議任意險賠付 <strong>NT$ 2,164,000</strong>，合理範圍 NT$ 1,820,000 – NT$ 2,480,000。",
+      `審核重點（審核等級：高）：${ul(["失能 7 級，請求勞動力減損", "建議金額達保險金額 72%"])}`, `<span class="v2-meta">⏱ 合計 13.2 秒</span>`]],
+    ["法官代理人", "稽核金額與詐欺風險", "warn", "建議轉人工", ["可以拿來比對的歷史案件不夠（找到 3 筆），我沒辦法判斷這個金額公不公平。",
+      "我實際檢查了 9 條詐欺規則，沒有命中的項目。",
+      `綜合以上，我建議交給承辦人員複核，原因是：<span class="hl">失能 7 級屬重大傷害；建議金額達保險金額 72%；相似先例不足</span>。`, `<span class="v2-meta">⏱ 合計 1.9 秒</span>`]]] },
+  { ok: false, amount: null, why: "規則代理人判斷「拒賠」：受傷的是本車駕駛人，不在第三人責任險承保範圍；拒賠結論不由系統自動決定。",
+    sim: [1.5, 8, 98.7], speed: "實際約 1 分 48 秒", cards: [
+    ["規則代理人", "判斷能不能賠", "bad", "拒賠", ["我的判斷是「<strong>拒賠</strong>」。", `依據的規則：${ul(["受傷的是本車駕駛人，不是第三人"])}`,
+      `理由：第三人責任險賠的是被保險人對他人的賠償責任，被保險人本人的體傷不在承保範圍 ${cite("clause-1")}。`,
+      `<span class="hl">這類結論不能由系統自動拍板，已轉承辦人員處理。</span>`, `<span class="v2-meta">⏱ 檢索 2.8 秒、推論 42.1 秒、合計 44.9 秒</span>`]],
+    ["理賠代理人", "建議賠多少", "muted", "這次沒有輪到我", ["規則代理人沒有放行（拒賠），在確定可以理賠之前估算金額沒有意義。"]],
+    ["法官代理人", "稽核金額與詐欺風險", "muted", "這次沒有輪到我", ["前面還沒有產生建議金額，沒有東西可以讓我稽核。"]]] },
+];
+const SUMS = [
+  ["ok", "✓ 自動放行", "骨折住院・本車肇責 70%", "建議賠付", "NT$ 236,400", "三位代理人一致，送出後約 2 分鐘結案", CASES[0].id],
+  ["warn", "⚠ 轉人工", "失能 7 級・重大傷害", "攔下的關卡", "法官代理人", "相似先例不足、金額達保額 72%，交承辦人員確認", CASES[1].id],
+  ["warn", "⚠ 轉人工", "受傷的是本車駕駛人", "攔下的關卡", "規則代理人", "不在承保範圍；拒賠不自動拍板，交承辦人員確認", CASES[2].id],
+];
+// 審核進度（common.js _STAGES.tpl 與 _progressCalc 的算法）
+const STG = [["queue", "受理", 2], ["ocr", "文件辨識", 10], ["rules", "規則代理人", 95], ["claim", "理賠代理人", 28], ["judge", "法官代理人", 4]];
+const STG_TOTAL = STG.reduce((a, s) => a + s[2], 0);
+const MARKS = (() => { let acc = 0; return STG.map(s => { const left = 100 * acc / STG_TOTAL; acc += s[2]; return { id: s[0], name: s[1], left }; }).filter(m => m.id !== "queue"); })();
+
+// ============================================================
+// 建立真實介面 DOM
+// ============================================================
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const SVG_L = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>';
+const SVG_R = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>';
+const SVG_Q = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>';
+const SVG_F = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13"/></svg>';
+const inp = (id, o = {}) => `<div class="inp${SELECTS.has(id) ? " sel" : ""}${o.ta ? " ta ta" + o.ta : ""}" id="f_${id}" data-ph="${o.ph ?? (SELECTS.has(id) ? "請選擇" : "")}">${DEFAULTS[id] || ""}</div>`;
+const fld = (label, id, o = {}) => `<div class="field"><label>${label}${o.req ? '<span class="req">*</span>' : ""}${o.opt ? `<span class="opt">${o.opt}</span>` : ""}</label>${inp(id, o)}</div>`;
+const MANUAL = {
+  accident_proof: `<div class="row2">${fld("文件名稱", "ap_kind")}</div>${fld("研判結果或鑑定結論", "ap_conc", { ta: 2, ph: "例如：本車左轉未讓直行車先行，為肇事主因" })}`,
+  diagnosis: `<div class="row2">${fld("診斷日期", "dg_date", { ph: "YYYY/MM/DD" })}${fld("診斷病名", "dg_name")}</div>${fld("醫囑", "dg_adv", { ta: 2, ph: "例如：宜休養一個月，需專人照護兩週" })}`,
+  salary: `<div class="row2">${fld("月平均薪資", "sal_avg")}${fld("任職期間", "sal_per")}</div>`,
+};
+const progressHTML = () => `<div class="cs-progress"><div class="cs-progress-top"><span class="cs-progress-label">已受理，準備開始</span><span class="cs-progress-pct">0%</span></div>
+  <div class="cs-bar"><div class="cs-bar-fill"></div>${MARKS.map(m => `<i style="left:${m.left}%"></i>`).join("")}</div>
+  <div class="cs-steps">${MARKS.map(m => `<span>${m.name}</span>`).join("")}</div><div class="cs-progress-note"></div></div>`;
+const headHTML = n => { const R = RES[n];
+  return `<div class="cs-head ${R.ok ? "ok" : "warn"}"><div class="cs-verdict">${R.ok ? "✓ 可放行" : "⚠ 需人工複核"}</div>
+    ${R.amount !== null ? `<div class="cs-amount">建議賠付 <b class="amt">NT$ 0</b><span>（申請 ${CASES[n].claimDisp}）</span></div>` : `<div class="cs-amount muted">這件沒有產生建議金額</div>`}
+    ${R.why ? `<div class="cs-why">${R.why}</div>` : ""}</div>`; };
+const agentCard = ([name, role, tone, st, ps]) => `<div class="agent-reply ${tone}"><div class="agent-reply-head"><strong>${name}</strong><span class="agent-reply-role">${role}</span>
+  <span class="agent-reply-status">${st}</span></div>${ps.map(p => `<div class="ar-p">${p}</div>`).join("")}</div>`;
+
+$("#page").innerHTML = `
+  <div class="topbar">
+    <span class="mode-badge">理賠人員模式</span>
+    <h1>理賠案件登錄</h1>
+    <nav class="uk-nav"><span class="uk-pill">${SVG_L}回選擇頁</span><span class="uk-pill">案件管理後台${SVG_R}</span><span class="uk-pill">${SVG_Q}查詢案件進度</span></nav>
+    <div class="tabs"><span class="tab">道路救援 RSA</span><span class="tab sel">第三人責任險 TPL</span></div>
+    <div id="agentStatus"><div class="as compact"><div class="as-sum"><span class="as-allok"><span class="as-dot"></span>代理人全部就緒 ▴</span>
+      <span class="as-meta">上次檢查 剛剛・<b>重新檢查</b></span></div>
+      <div class="as-grid">${["規則代理人", "理賠代理人", "法官代理人"].map(n => `<div class="as-cell ok"><div class="as-name"><span class="as-dot"></span>${n}</div><div class="as-state">就緒</div></div>`).join("")}</div></div></div>
+  </div>
+  <div class="page-layout">
+    <aside class="demo-sidebar" id="sidebar"><div class="demo-card">
+      <span class="demo-badge">Demo 專用・僅供展示</span><h2>案例代入</h2>
+      <p class="demo-hint">點選案例，系統會代入一組虛構的申請資料（含文件內容），方便展示各種審核情境。</p>
+      <div class="demo-list">${DEMO_ITEMS.map((d, i) => `<div class="demo-item" id="di${i}"><span class="demo-tag ${d[0]}">${d[1]}</span><div class="demo-item-title">${d[2]}</div><div class="demo-item-desc">${d[3]}</div></div>`).join("")}</div>
+      <div class="demo-reset">清空表單</div></div></aside>
+    <div class="shell"><div class="v2f" id="root">
+      <div class="card" id="formCard">
+        <div class="sec-title">保單<small>上傳保單照片可自動帶入保單號碼</small></div>
+        <div class="docs"><div class="doc"><div class="doc-h"><span class="doc-name">保單照片</span><span class="doc-when">選填</span><span class="doc-btn">上傳檔案</span></div></div></div>
+        <div class="row2">${fld("保單號碼", "policy_no", { req: 1, ph: "未上傳保單照片時必填" })}${fld("被保險人姓名", "applicant_name", { opt: "只用於查詢，不送進模型" })}</div>
+        <div class="field"><label>投保險種與保險金額<span class="opt">理賠代理人用來判斷保額上限</span></label>
+          <div class="cov">${inp("cov1_t", { ph: "險種（可點選或輸入）" })}${inp("cov1_a", { ph: "保險金額" })}<span class="linkbtn rm">移除</span></div>
+          <div class="cov hide" id="cov2row">${inp("cov2_t", { ph: "險種（可點選或輸入）" })}${inp("cov2_a", { ph: "保險金額" })}<span class="linkbtn rm">移除</span></div>
+          <span class="linkbtn">＋ 新增險種</span></div>
+        <div class="divider"></div>
+        <div class="sec-title">事故</div>
+        <div class="row3">${fld("事故日期", "accident_date", { req: 1, ph: "YYYY/MM/DD" })}${fld("事故地區", "accident_area", { req: 1 })}${fld("肇責判定", "fault", { req: 1 })}</div>
+        <div class="row3">${fld("本車肇責 %", "own", { ph: "有爭議可留空" })}${fld("對方肇責 %", "other")}${fld("第三方肇責 %", "third")}</div>
+        <div class="row2">${fld("強制險", "ctpl", { req: 1 })}${fld("強制險已給付金額", "ctpl_paid", { ph: "不知道可留空", opt: "只用於扣抵計算，不送規則代理人" })}</div>
+        ${fld("事故經過", "desc", { ta: 3, opt: "建議填寫", ph: "例如：被保險人駕駛自小客車於路口左轉時與直行機車擦撞，對方騎士倒地受傷" })}
+        <div class="divider"></div>
+        <div class="sec-title">受害人<small>每位受害人一組</small></div>
+        <div class="victim">
+          <div class="victim-h"><span>受害人 1</span><span class="linkbtn rm">移除</span></div>
+          <div class="row4">${fld("身分", "role", { req: 1 })}${fld("性別", "gender", { req: 1 })}${fld("年齡", "age", { req: 1 })}${fld("傷勢類型", "injury", { req: 1 })}</div>
+          <div class="row2 hide" id="disRow">${fld("失能等級", "dis", { req: 1 })}</div>
+          ${fld("傷勢描述", "injury_desc", { req: 1, ta: 2, ph: "受傷部位與程度，例如：右側脛骨骨折，手術後打石膏" })}
+          <div class="row4">${fld("住院次數", "inv")}${fld("住院天數（合計）", "days")}${fld("門診次數", "opd")}${fld("醫療院所", "hosp", { ph: "多家用頓號分隔" })}</div>
+          <div class="field"><label>請求項目<span class="req">*</span></label><div class="chips">${CLAIM_ITEMS.map(([k, v]) => `<span class="chip" id="chip${k}"><span class="bx"></span>${k}.${v}</span>`).join("")}</div></div>
+        </div>
+        <span class="linkbtn">＋ 新增一位受害人</span>
+        <div class="divider"></div>
+        <div class="sec-title">佐證文件<small>依類型上傳；系統只讀取病名、醫囑、薪資、研判內容，不讀金額</small></div>
+        <div class="docs">${DOC_TYPES.map(([k, n, w]) => `<div class="doc${k === "accident_proof" ? " need" : ""}" id="doc_${k}"><div class="doc-h"><span class="doc-name">${n}</span><span class="doc-need">建議上傳</span>
+          <span class="doc-when">${w}</span><span class="doc-btn">上傳檔案</span></div>
+          <div class="doc-files"><span class="uk-file">${SVG_F}<span class="nm">demo_${k}.png</span><span class="sz">0.1 KB</span></span></div>
+          ${MANUAL[k] ? `<details class="doc-manual" id="man_${k}"><summary>文件內容（上傳後由系統辨識；也可以直接填）</summary>${MANUAL[k]}</details>` : ""}</div>`).join("")}</div>
+        <div class="divider"></div>
+        <div class="sec-title">申請與聯絡</div>
+        <div class="row3">${fld("申請理賠金額", "claim", { opt: "不送進規則代理人" })}${fld("聯絡 email", "email")}${fld("聯絡電話", "phone")}</div>
+        <div class="primary" id="submit">送出申請</div>
+      </div>
+      ${[0, 1, 2].map(n => `<div class="card confirm" id="cf${n}">
+        <div class="check">✓</div><h2>已受理，審核中</h2><p>審核進度會在下方即時更新，不用重新整理。</p>
+        <div class="caseid"></div>
+        <div class="live"><div class="v2-status">
+          <div class="slot">${progressHTML()}${headHTML(n)}</div>
+          <div class="cs-meta">${[["案件編號", CASES[n].id], ["目前狀態", `<em class="st" style="font-style:normal">已受理，準備開始處理</em>`], ["申請人", CASES[n].f.applicant_name],
+            ["保單號碼", CASES[n].f.policy_no], ["險種", "第三人責任險"], ["申請金額", CASES[n].claimDisp], ["事故日期", CASES[n].f.accident_date.replace(/\//g, "-")]]
+            .map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join("")}</div>
+          <div class="agent-replies"><div class="agent-replies-title">已完成的代理人</div>${RES[n].cards.map(agentCard).join("")}
+            <details class="v2-details q"><summary>送進規則代理人的案件描述（不含金額與個資）</summary><pre class="v2-pre">${buildQuery(CASES[n], n === 2)}</pre></details></div>
+          <details class="claim-summary-raw"><summary>查看完整原始資料（除錯用）</summary></details>
+        </div></div>
+        <span class="linkbtn" style="margin-top:12px">再送一件</span></div>`).join("")}
+    </div></div>
+  </div>`;
+
+// 特色卡片：真實元件放大（每個案件一組：進度卡／結論 ＋ 代理人卡堆疊）
+$("#lifts").innerHTML = [0, 1, 2].map(n => `
+  <div class="lift" id="lp${n}"><div class="lift-in"><div class="slot">${progressHTML()}${headHTML(n)}</div></div></div>
+  <div class="lift deck" id="dk${n}"><div class="lift-in">${RES[n].cards.slice(0, n === 2 ? 1 : 3).map(agentCard).join("")}</div></div>`).join("");
+SUMS.forEach((s, i) => {
+  $("#sum" + i).innerHTML = `<span class="st ${s[0]}">${s[1]}</span><div class="s-t">${s[2]}</div><div class="s-l">${s[3]}</div>
+    <div class="s-big ${s[0]}">${s[4]}</div><div class="s-f">${s[5]}</div><div class="s-id">${s[6]}</div>`;
+});
+
+// ============================================================
+// 時間軸引擎：所有狀態都是時間 t 的函數
+// ============================================================
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const EZ = {
+  lin: x => x, io: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, out: x => 1 - Math.pow(1 - x, 3), in: x => x * x * x,
+  expo: x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x),
+  back: x => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
+};
+const tracks = new Map(), steps = new Map(), fns = [];
+function K(tg, prop, ...keys) { if (!tracks.has(tg)) tracks.set(tg, {}); const o = tracks.get(tg); (o[prop] ||= []).push(...keys); o[prop].sort((a, b) => a[0] - b[0]); }
+function val(keys, t) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) { const k = keys[i];
+    if (t <= k[0]) { const p = keys[i - 1], d = k[0] - p[0], x = d > 0 ? (t - p[0]) / d : 1; return p[1] + (k[1] - p[1]) * EZ[k[2] || "io"](x); } }
+  return keys[keys.length - 1][1];
+}
+function S(el, ch, t, fn, def) { if (!steps.has(el)) steps.set(el, {}); const o = steps.get(el); if (!o[ch]) o[ch] = [{ t: -1e9, fn: def }]; o[ch].push({ t, fn }); o[ch].sort((a, b) => a.t - b.t); }
+const setText = (el, s) => { if (el._tx !== s) { el.textContent = s; el._tx = s; } };
+function txt(el, t, s) { const init = el.textContent; S(el, "text", t, e => setText(e, s), e => setText(e, init)); }
+function cls(el, c, t, on) { const init = el.classList.contains(c); S(el, "c:" + c, t, e => e.classList.toggle(c, on), e => e.classList.toggle(c, init)); }
+function opn(el, t, on) { const init = el.open; S(el, "open", t, e => { if (e.open !== on) e.open = on; }, e => { if (e.open !== init) e.open = init; }); }
+function type(el, s, t0, cps = 30, focus = true) {
+  const init = el.textContent;
+  S(el, "text", t0, (e, now) => setText(e, s.slice(0, clamp(Math.floor((now - t0) * cps), 0, s.length))), e => setText(e, init));
+  if (focus) { cls(el, "focus", t0, true); cls(el, "focus", t0 + s.length / cps + .15, false); }
+  return t0 + s.length / cps;
+}
+const F = fn => fns.push(fn);
+function show(el, t, d = .5, dy = 18, e = "out") { K(el, "o", [t, 0], [t + d, 1, e]); K(el, "y", [t, dy], [t + d, 0, e]); }
+function hide(el, t, d = .4, dy = -12, e = "io") { K(el, "o", [t, 1], [t + d, 0, e]); K(el, "y", [t, 0], [t + d, dy, e]); }
+function pop(el, t, d = .55, s0 = .6) { K(el, "o", [t, 0], [t + d * .5, 1, "out"]); K(el, "s", [t, s0], [t + d, 1, "back"]); }
+function fadeIn(el, t, d = .4) { K(el, "o", [t, 0], [t + d, 1, "out"]); }
+function count(el, t0, t1, b) { F(t => setText(el, "NT$ " + Math.round(b * EZ.out(clamp((t - t0) / (t1 - t0)))).toLocaleString("en-US"))); }
+function hl(el, t0, d = .9) { F(t => { el.style.backgroundSize = `${EZ.io(clamp((t - t0) / d)) * 100}% 100%`; }); }
+
+function render(t) {
+  for (const [tg, props] of tracks) {
+    const v = {}; for (const p in props) v[p] = val(props[p], t);
+    if (tg.apply) { tg.apply(v); continue; }
+    let tf = `translate(${(v.x || 0).toFixed(2)}px,${(v.y || 0).toFixed(2)}px)`;
+    if (v.s !== undefined && v.s !== 1) tf += ` scale(${v.s.toFixed(4)})`;
+    tg.style.transform = tf;
+    if (v.o !== undefined) { tg.style.opacity = v.o.toFixed(3); tg.style.visibility = v.o <= .002 ? "hidden" : "visible"; }
+  }
+  for (const [el, chs] of steps) for (const ch in chs) {
+    const list = chs[ch]; let e = null;
+    for (const it of list) { if (it.t <= t) e = it; else break; }
+    if (e && e.fn) e.fn(el, t);
+  }
+  for (const fn of fns) fn(t);
+}
+
+// ============================================================
+// 量位置
+// ============================================================
+const stage = $("#stage"), cam = $("#cam"), win = $("#win"), cursor = $("#cursor"), page = $("#page"), sidebar = $("#sidebar");
+const W = { left: 120, top: 128 }, VP_TOP = 128 + 46, VP_H = 860 - 46;
+const LIFT_S = 1.5, LIFT_TOP = 196;
+let SCALE = 1;
+const FITK = Number(new URLSearchParams(location.search).get("fit")) || 1;   // 除錯用：?fit=0.5
+function fit() {
+  SCALE = Math.min(innerWidth / 1440, innerHeight / 1080) * FITK;
+  const ox = FITK === 1 ? (innerWidth - 1440 * SCALE) / 2 : 0, oy = FITK === 1 ? (innerHeight - 1080 * SCALE) / 2 : 0;
+  stage.style.transform = `translate(${ox}px,${oy}px) scale(${SCALE})`;
+}
+const FLD = {}; $$("[id^=f_]").forEach(el => FLD[el.id.slice(2)] = el);
+const CHIP = {}; CLAIM_ITEMS.forEach(([k]) => CHIP[k] = $("#chip" + k));
+const DOC = {}; DOC_TYPES.forEach(([k]) => DOC[k] = $("#doc_" + k));
+const MAN = {}; Object.keys(MANUAL).forEach(k => MAN[k] = $("#man_" + k));
+const items = [0, 1, 2, 3].map(i => $("#di" + i));
+const formCard = $("#formCard"), submit = $("#submit"), cov2row = $("#cov2row"), disRow = $("#disRow");
+const CF = [0, 1, 2].map(n => { const c = $("#cf" + n);
+  return { card: c, check: $(".check", c), h2: $("h2", c), p: $(":scope > p", c), caseid: $(".caseid", c), slot: $(".slot", c),
+    prog: $(".cs-progress", c), head: $(".cs-head", c), amt: $(".amt", c), st: $(".st", c), title: $(".agent-replies-title", c),
+    cards: $$(".agent-reply", c), q: $("details.q", c), qsum: $("details.q summary", c), pre: $("details.q pre", c), hl: $$(".hl", c) }; });
+const LP = [0, 1, 2].map(n => { const l = $("#lp" + n), d = $("#dk" + n);
+  return { el: l, slot: $(".slot", l), prog: $(".cs-progress", l), head: $(".cs-head", l), amt: $(".amt", l), deck: d, cards: $$(".agent-reply", d), hl: $$(".hl", d) }; });
+
+function setStructure(n, on) {
+  const c = CASES[n], need = needOf(c);
+  cov2row.classList.toggle("hide", !(on && c.cov2));
+  disRow.classList.toggle("hide", !(on && c.f.injury === "失能"));
+  Object.keys(MAN).forEach(k => MAN[k].open = on && c.manual.includes(k));
+  DOC_TYPES.forEach(([k]) => { DOC[k].classList.toggle("has", on && c.attach.includes(k)); DOC[k].classList.toggle("need", on ? need[k] : k === "accident_proof"); });
+}
+function measure() {
+  const pr = () => page.getBoundingClientRect();
+  const pp = el => { const r = el.getBoundingClientRect(), p = pr();
+    return { x: (r.left - p.left + r.width / 2) / SCALE, y: (r.top - p.top + r.height / 2) / SCALE, top: (r.top - p.top) / SCALE, bottom: (r.bottom - p.top) / SCALE, h: r.height / SCALE, w: r.width / SCALE }; };
+  const M = { items: items.map(pp), stick: pp(sidebar).top - 24, root: pp($("#root")), c: [] };
+  for (let n = 0; n < 3; n++) {
+    setStructure(n, true);
+    const f = {}; Object.keys(FLD).forEach(id => f[id] = pp(FLD[id]).y);
+    const m = { f, submit: pp(submit), pageH: page.offsetHeight };
+    // 確認卡（結論狀態）
+    const C = CF[n], progH = C.prog.offsetHeight + 12, headH = C.head.offsetHeight + 12;
+    C.slot.style.height = headH + "px";
+    m.progH = progH; m.headH = headH;
+    m.conf = pp(C.card); m.check = pp(C.check); m.slotC = pp(C.slot); m.head = pp(C.head); m.cards = C.cards.map(pp); m.qsum = pp(C.qsum);
+    C.q.open = true; m.pre = pp(C.pre); C.q.open = false;
+    C.slot.style.height = progH + "px";
+    m.confFocusY = (m.check.top + pp(C.slot).bottom) / 2;
+    // 放大卡片
+    const L = LP[n];
+    m.lProgH = L.prog.offsetHeight; m.lHeadH = L.head.offsetHeight; m.lCardH = L.cards.map(c => c.offsetHeight);
+    M.c.push(m);
+    setStructure(n, false);
+  }
+  return M;
+}
+
+// ============================================================
+// 腳本（100 秒）
+// ============================================================
+const DUR = 100;
+function build(M) {
+  const camO = { apply(v) { cam.style.transform = `translate(720px,540px) scale(${v.z.toFixed(4)}) translate(${(-v.cx).toFixed(2)}px,${(-v.cy).toFixed(2)}px)`; } };
+  const camAt = (t, cx, cy, z, e = "io") => {
+    if (z > 1.05) { const h = 540 / z; cy = clamp(cy, 128 + h - 24, 988 - h + 24); }   // 拉近時讓視窗填滿上下，不露出底色
+    K(camO, "cx", [t, cx, e]); K(camO, "cy", [t, cy, e]); K(camO, "z", [t, z, e]);
+  };
+  const PS = { apply(v) { page.style.transform = `translateY(${(-v.s).toFixed(2)}px)`; sidebar.style.transform = `translateY(${Math.max(0, v.s - M.stick).toFixed(2)}px)`; } };
+  const scr = (t, s, e = "io") => K(PS, "s", [t, s, e]);
+  const cur = (t, p, e = "io") => { K(cursor, "x", [t, p.x, e]); K(cursor, "y", [t, p.y, e]); };
+  const rip = $("#ripples");
+  function click(t, p) {
+    K(cursor, "s", [t - .1, 1], [t, .8, "out"], [t + .24, 1, "out"]);
+    const r = document.createElement("div"); r.className = "ripple"; r.style.left = p.x + "px"; r.style.top = p.y + "px"; rip.appendChild(r);
+    K(r, "o", [t, 0], [t + .02, .9, "lin"], [t + .6, 0, "out"]); K(r, "s", [t, .3], [t + .6, 1.7, "out"]);
+  }
+  const wx = px => W.left + 1 + px, wy = (py, s) => VP_TOP + py - s;
+  const itemW = (i, s) => ({ x: wx(M.items[i].x) + 40, y: VP_TOP + M.items[i].y - s + Math.max(0, s - M.stick) + 6 });
+  const SHELL_X = wx(M.root.x);
+  const REST = { x: wx(M.root.x + M.root.w / 2) + 72, y: 610 }, REST2 = { x: REST.x, y: 905 };
+  const confScroll = n => Math.max(0, M.c[n].conf.top - 20);
+
+  // ---------- 開場 ----------
+  show($("#t1"), .5, 1.1, 36, "expo");
+  $$("#t2 > .ag").forEach((a, i) => show(a, 1.7 + i * .35, .9, 44, "expo"));
+  $$("#t2 > .ar").forEach((a, i) => show(a, 1.95 + i * .35, .6, 0));
+  show($("#t3"), 3.0, .8, 10);
+  hide($("#title"), 6.5, .7, -60, "in");
+  K(win, "y", [6.8, 380], [8.4, 0, "expo"]); K(win, "s", [6.8, .9], [8.4, 1, "expo"]); K(win, "o", [6.8, 0], [7.3, 1, "out"]);
+
+  // ---------- 初始可見性 ----------
+  ["#chap0", "#chap1", "#chap2", "#speed", "#scrim", "#sum0", "#sum1", "#sum2", "#tagline"].forEach(s => K($(s), "o", [0, 0]));
+  $$(".chap .out").forEach(o => K(o, "o", [0, 0]));
+  LP.forEach(L => { K(L.el, "o", [0, 0]); K(L.deck, "o", [0, 0]); L.cards.forEach(c => K(c, "o", [0, 0])); });
+  CF.forEach(C => { K(C.card, "o", [0, 0]); K(C.head, "o", [0, 0]); K(C.title, "o", [0, 0]); C.cards.forEach(c => K(c, "o", [0, 0])); });
+  K(cursor, "o", [0, 0]);
+  scr(0, 0);
+  const speed = $("#speed"), speedNote = $("#speedNote"), scrim = $("#scrim");
+
+  // ---------- 表單代入 ----------
+  function fillForm(n, tClick, tFill, gap, cps) {
+    const c = CASES[n], f = c.f, need = needOf(c);
+    Object.keys(FLD).forEach(id => txt(FLD[id], tClick, DEFAULTS[id] || ""));
+    Object.values(CHIP).forEach(ch => cls(ch, "on", tClick, false));
+    cls(cov2row, "hide", tClick, !c.cov2); cls(disRow, "hide", tClick, f.injury !== "失能");
+    Object.keys(MAN).forEach(k => opn(MAN[k], tClick, c.manual.includes(k)));
+    DOC_TYPES.forEach(([k]) => { cls(DOC[k], "has", tClick, c.attach.includes(k)); cls(DOC[k], "need", tClick, need[k]); });
+    cls(submit, "busy", tClick, false); txt(submit, tClick, "送出申請");
+    let t = tFill, tEnd = tFill;
+    const keys = [];
+    const m = M.c[n], maxS = m.pageH - VP_H;
+    const want = y => clamp(y - VP_H * .58, 0, maxS);
+    for (const id of ORDER) {
+      if (id === "#chips") { c.items.forEach(k => { cls(CHIP[k], "on", t, true); t += gap * .7; }); continue; }
+      const v = f[id]; if (!v) continue;
+      if (SELECTS.has(id)) { txt(FLD[id], t, v); cls(FLD[id], "focus", t, true); cls(FLD[id], "focus", t + .25, false); tEnd = Math.max(tEnd, t + .25); }
+      else tEnd = Math.max(tEnd, type(FLD[id], v, t, cps));
+      keys.push([t, want(m.f[id])]);
+      t += gap;
+    }
+    const sEnd = clamp(m.submit.bottom - VP_H + 150, 0, maxS);
+    // 捲動：跟著正在填的欄位走，間隔至少 0.7 秒，最後停在送出按鈕
+    const out = [[tFill, 0]]; let last = 0, lastT = tFill;
+    keys.forEach(([kt, s]) => { if (s > last + 40 && kt - lastT >= .7) { out.push([kt, Math.max(last, s)]); last = Math.max(last, s); lastT = kt; } });
+    out.push([Math.max(tEnd + .2, lastT + .6), Math.max(last, sEnd)]);
+    out.forEach(([kt, s]) => scr(kt, s));
+    return { end: tEnd, sEnd: Math.max(last, sEnd) };
+  }
+  const submitW = (n, s) => ({ x: wx(M.c[n].submit.x) + 110, y: wy(M.c[n].submit.y, s) + 4 });
+
+  // ---------- 審核進度（頁面與放大卡同步） ----------
+  function review(n, tStart, bounds, tDone) {   // bounds: 每一段的 [開始, 結束]（實際秒數），長度＝跑過的段數
+    const C = CF[n], L = LP[n], R = RES[n], sim = R.sim;
+    const sets = [C, L].map(x => ({ bar: $(".cs-bar-fill", x.prog), pct: $(".cs-progress-pct", x.prog), lab: $(".cs-progress-label", x.prog),
+      note: $(".cs-progress-note", x.prog), steps: $$(".cs-steps span", x.prog) }));
+    F(t => {
+      let idx = 0, sec = 0, pre = t < bounds[0][0];
+      if (!pre) for (let i = 0; i < bounds.length; i++) { const [a, b] = bounds[i]; idx = i; sec = clamp((t - a) / (b - a)) * sim[i]; if (t < b) break; }
+      let start = 0; for (let i = 0; i < idx; i++) start += STG[i][2];
+      const exp = STG[idx][2], frac = sec <= exp ? .9 * sec / exp : .9 + .08 * (1 - Math.exp(-(sec - exp) / exp));
+      const pct = pre ? 0 : Math.min(99, Math.floor(100 * (start + exp * frac) / STG_TOTAL));
+      const name = STG[idx][1];
+      const label = pre || idx === 0 ? "已受理，準備開始" : `${name}${idx === 1 ? "中" : "判斷中"}`;
+      const note = pre || idx === 0 ? "" : `${name}已 ${Math.round(sec)} 秒（平常約 ${exp} 秒）`;
+      sets.forEach(s => {
+        if (s._p !== pct) { s._p = pct; s.bar.style.width = pct + "%"; s.pct.textContent = pct + "%"; }
+        setText(s.lab, label); setText(s.note, note);
+        s.steps.forEach((sp, i) => { const k = i + 1; sp.className = !pre && k < idx ? "done" : !pre && k === idx ? "now" : ""; });
+      });
+      const st = t >= tDone ? (R.ok ? "審核完成" : "已轉交人工複核") : pre || idx === 0 ? "已受理，準備開始處理" : idx === 1 ? "正在辨識您上傳的文件" : "正在進行理賠資格判斷";
+      setText(C.st, st);
+    });
+    // 頁面：每位代理人完成就出現一張卡；全部完成後換成結論
+    const m = M.c[n];
+    const SH = { apply(v) { C.slot.style.height = v.h.toFixed(1) + "px"; } };
+    K(SH, "h", [0, m.progH], [tDone, m.progH], [tDone + .35, m.headH, "out"]);
+    K(C.prog, "o", [tDone, 1], [tDone + .25, 0]); fadeIn(C.head, tDone + .1, .35);
+    txt(C.h2, tDone, "審核完成"); txt(C.p, tDone, "結果如下；這個案件編號可以在下方查詢，或在後台找到。");
+    if (!R.ok) { txt(C.check, tDone, "!"); cls(C.check, "warn", tDone, true); }
+    if (R.amount !== null) count(C.amt, tDone, tDone + .8, R.amount);
+    txt(C.title, tDone, "三個代理人的說明");
+    // 放大卡片的進度→結論
+    const LH = { apply(v) { L.slot.style.height = v.h.toFixed(1) + "px"; } };
+    K(LH, "h", [0, m.lProgH + 12], [tDone + .2, m.lProgH + 12], [tDone + .6, m.lHeadH + 12, "out"]);
+    K(L.prog, "o", [tDone + .2, 1], [tDone + .45, 0]); K(L.head, "o", [0, 0], [tDone + .3, 0], [tDone + .7, 1, "out"]);
+    K(L.head, "s", [tDone + .3, .94], [tDone + .9, 1, "back"]);
+    if (R.amount !== null) count(L.amt, tDone + .5, tDone + 1.6, R.amount);
+  }
+  function agentDone(n, i, t) { const C = CF[n]; fadeIn(C.cards[i], t, .4); if (i === 0) fadeIn(C.title, t, .4); }
+  // 代理人卡堆疊：新卡在前，舊卡往後退
+  function deckIn(n, times) {
+    const L = LP[n];
+    times.forEach((ti, i) => {
+      const c = L.cards[i];
+      K(c, "o", [ti, 0], [ti + .45, 1, "out"]); K(c, "y", [ti, 34], [ti + .7, 0, "expo"]); K(c, "s", [ti, .97], [ti + .7, 1, "expo"]);
+      times.slice(i + 1).forEach((tj, k) => {
+        const d = k + 1;
+        K(c, "y", [tj, -(d - 1) * 16], [tj + .6, -d * 16, "expo"]); K(c, "s", [tj, 1 - (d - 1) * .05], [tj + .6, 1 - d * .05, "expo"]);
+        K(c, "o", [tj, d === 1 ? 1 : .32], [tj + .5, d === 1 ? .32 : 0, "out"]);
+      });
+    });
+  }
+  function liftIn(n, t) {
+    const L = LP[n], m = M.c[n];
+    L.el.style.top = LIFT_TOP + "px";
+    L.deck.style.top = (LIFT_TOP + Math.max(m.lProgH, m.lHeadH) * LIFT_S + 70) + "px";
+    K(L.el, "o", [t, 0], [t + .5, 1, "out"]); K(L.el, "y", [t, 50], [t + .8, 0, "expo"]);
+    K(L.deck, "o", [t - .01, 0], [t, 1, "lin"]);
+  }
+  function liftOut(n, t) {
+    const L = LP[n];
+    K(L.el, "o", [t, 1], [t + .5, 0]); K(L.el, "y", [t, 0], [t + .6, -30, "in"]);
+    K(L.deck, "o", [t, 1], [t + .5, 0]); K(L.deck, "y", [0, 0], [t, 0], [t + .6, 40, "in"]);
+  }
+  const speedOn = (t0, t1, note) => { txt(speedNote, t0, note); K(speed, "o", [t0, 0], [t0 + .4, 1, "out"], [t1, 1], [t1 + .4, 0]); };
+  const scrimOn = (t0, t1) => K(scrim, "o", [t0, 0], [t0 + .6, 1, "out"], [t1, 1], [t1 + .6, 0]);
+  const stepsAt = (t0, d) => { let a = t0; return d.map(x => { const r = [a, a + x]; a += x; return r; }); };
+
+  // =========================== 案件 1：通過 ===========================
+  const A = { click: 11.0, fill: 11.45, submit: 18.4, view: 18.9 };
+  show($("#chap0"), 8.5, .8, -16, "expo");
+  K(cursor, "o", [8.9, 0], [9.3, 1]);
+  cur(0, { x: 300, y: 1130 }); cur(9.4, { x: 300, y: 1130 }); cur(10.75, itemW(0, 0));
+  click(A.click, itemW(0, 0)); cls(items[0], "active", A.click, true);
+  const fA = fillForm(0, A.click, A.fill, .11, 26);
+  const sA = fA.sEnd, subA = submitW(0, sA);
+  cur(11.5, itemW(0, 0)); cur(12.3, REST); cur(Math.max(fA.end + .2, 17.2), REST); cur(18.15, subA);
+  click(A.submit, subA); cls(submit, "busy", A.submit, true); txt(submit, A.submit, "送出中…");
+  K(formCard, "o", [A.view, 1], [A.view + .3, 0]);
+  const cA = confScroll(0);
+  scr(A.view + .25, sA); scr(A.view + .26, cA, "lin");
+  K(CF[0].card, "o", [A.view + .25, 0], [A.view + .7, 1, "out"]); K(CF[0].card, "y", [A.view + .25, 16], [A.view + .8, 0, "out"]);
+  type(CF[0].caseid, CASES[0].id, A.view + .6, 26, false);
+  cur(A.view + .2, subA); cur(A.view + 1.0, REST2);
+  const bA = stepsAt(20.6, [.6, 2.2, 4.2, 2.6, 1.2]), dA = bA[4][1];   // 結束於 31.4
+  review(0, 20.6, bA, dA);
+  agentDone(0, 0, bA[2][1]); agentDone(0, 1, bA[3][1]); agentDone(0, 2, bA[4][1]);
+  scrimOn(21.6, 35.0); speedOn(21.8, dA + .2, RES[0].speed);
+  liftIn(0, 21.8); deckIn(0, [bA[2][1], bA[3][1], bA[4][1]]);
+  hl(LP[0].hl[0], 33.4); liftOut(0, 35.0);
+  pop($("#chap0 .out"), 36.4);
+  const mA = M.c[0];
+  const tourA = clamp(mA.cards[2].bottom - VP_H + 80, cA, mA.pageH - VP_H);
+  scr(37.8, cA); scr(41.0, tourA);
+  hl(CF[0].hl[0], 41.9);
+  hide($("#chap0"), 43.9, .5, -16);
+
+  // =========================== 案件 2：法官代理人轉人工 ===========================
+  const B = { click: 45.5, fill: 46.2, submit: 50.8, view: 51.3 };
+  show($("#chap1"), 44.2, .8, -16, "expo");
+  const iB = itemW(2, tourA);
+  cur(44.4, REST2); cur(45.25, iB); click(B.click, iB);
+  cls(items[0], "active", B.click, false); cls(items[2], "active", B.click, true);
+  K(CF[0].card, "o", [B.click, 1], [B.click + .2, 0]);
+  K(formCard, "o", [B.click + .2, 0], [B.click + .5, 1, "out"]);
+  scr(B.click + .2, tourA); scr(B.click + .21, 0, "lin");
+  const fB = fillForm(1, B.click, B.fill, .075, 38);
+  const sB = fB.sEnd, subB = submitW(1, sB);
+  cur(46.0, iB); cur(46.8, REST); cur(Math.max(fB.end + .15, 49.9), REST); cur(50.6, subB);
+  click(B.submit, subB); cls(submit, "busy", B.submit, true); txt(submit, B.submit, "送出中…");
+  K(formCard, "o", [B.view, 1], [B.view + .3, 0]);
+  const cB = confScroll(1);
+  scr(B.view + .25, sB); scr(B.view + .26, cB, "lin");
+  K(CF[1].card, "o", [B.view + .25, 0], [B.view + .7, 1, "out"]); K(CF[1].card, "y", [B.view + .25, 16], [B.view + .8, 0, "out"]);
+  type(CF[1].caseid, CASES[1].id, B.view + .5, 30, false);
+  cur(B.view + .2, subB); cur(B.view + 1.0, REST2);
+  const bB = stepsAt(52.4, [.4, 1.2, 2.6, 1.6, 1.0]), dB = bB[4][1];   // 結束於 59.2
+  review(1, 52.4, bB, dB);
+  agentDone(1, 0, bB[2][1]); agentDone(1, 1, bB[3][1]); agentDone(1, 2, bB[4][1]);
+  scrimOn(52.8, 63.0); speedOn(53.0, dB + .2, RES[1].speed);
+  liftIn(1, 53.0); deckIn(1, [bB[2][1], bB[3][1], bB[4][1]]);
+  hl(LP[1].hl[0], 60.6, 1.1); liftOut(1, 63.0);
+  pop($("#chap1 .out"), 64.2);
+  const mB = M.c[1];
+  const tourB = clamp(mB.cards[2].bottom - VP_H + 80, cB, mB.pageH - VP_H);
+  scr(64.9, cB); scr(66.4, tourB);
+  hl(CF[1].hl[0], 66.8, 1.0);
+  hide($("#chap1"), 69.1, .5, -16);
+
+  // =========================== 案件 3：規則代理人轉人工 ===========================
+  const C3 = { click: 70.7, fill: 71.4, submit: 75.6, view: 76.1 };
+  show($("#chap2"), 69.4, .8, -16, "expo");
+  const iC = itemW(3, tourB);
+  cur(69.6, REST2); cur(70.45, iC); click(C3.click, iC);
+  cls(items[2], "active", C3.click, false); cls(items[3], "active", C3.click, true);
+  K(CF[1].card, "o", [C3.click, 1], [C3.click + .2, 0]);
+  K(formCard, "o", [C3.click + .2, 0], [C3.click + .5, 1, "out"]);
+  scr(C3.click + .2, tourB); scr(C3.click + .21, 0, "lin");
+  const fC = fillForm(2, C3.click, C3.fill, .075, 38);
+  const sC = fC.sEnd, subC = submitW(2, sC);
+  cur(71.2, iC); cur(72.0, REST); cur(Math.max(fC.end + .15, 74.6), REST); cur(75.4, subC);
+  click(C3.submit, subC); cls(submit, "busy", C3.submit, true); txt(submit, C3.submit, "送出中…");
+  K(formCard, "o", [C3.view, 1], [C3.view + .3, 0]);
+  const cC = confScroll(2);
+  scr(C3.view + .25, sC); scr(C3.view + .26, cC, "lin");
+  K(CF[2].card, "o", [C3.view + .25, 0], [C3.view + .7, 1, "out"]); K(CF[2].card, "y", [C3.view + .25, 16], [C3.view + .8, 0, "out"]);
+  type(CF[2].caseid, CASES[2].id, C3.view + .5, 30, false);
+  cur(C3.view + .2, subC); cur(C3.view + 1.0, REST2);
+  const bC = stepsAt(77.2, [.4, 1.2, 2.8]), dC = bC[2][1];   // 結束於 81.6
+  review(2, 77.2, bC, dC);
+  [0, 1, 2].forEach(i => agentDone(2, i, dC));
+  scrimOn(77.6, 84.6); speedOn(77.8, dC + .2, RES[2].speed);
+  liftIn(2, 77.8); deckIn(2, [dC]);
+  hl(LP[2].hl[0], 82.8, 1.0); liftOut(2, 84.6);
+  pop($("#chap2 .out"), 85.6);
+  const mC = M.c[2];
+  const tourC = clamp(mC.qsum.y - VP_H * .30, cC, mC.pageH - VP_H);
+  scr(86.2, cC); scr(87.2, tourC);
+  const qW = { x: wx(mC.qsum.x) - 90, y: wy(mC.qsum.y, tourC) + 3 };
+  cur(86.8, REST2); cur(87.45, qW); click(87.7, qW); opn(CF[2].q, 87.72, true);
+  fadeIn(CF[2].pre, 87.72, .35);
+  cur(88.3, qW); cur(89.0, { x: REST2.x, y: 780 });
+  hl(CF[2].hl[1], 88.9, 1.0);
+  hide($("#chap2"), 90.3, .5, -16);
+
+  // =========================== 結尾 ===========================
+  K(cursor, "o", [90.1, 1], [90.4, 0]);
+  K(win, "y", [90.4, 0], [91.4, 200, "in"]); K(win, "o", [90.45, 1], [91.3, 0]); K(win, "s", [90.4, 1], [91.4, .95, "in"]);
+  [0, 1, 2].forEach(i => { const s = $("#sum" + i), t = 91.55 + i * .25; K(s, "o", [t, 0], [t + .5, 1, "out"]); K(s, "y", [t, 70], [t + 1.0, 0, "expo"], [DUR, -12, "lin"]); });
+  show($("#tagline"), 93.8, 1.0, 24, "expo");
+
+  // ---------- 鏡頭 ----------
+  const sideShot = (i, s) => { const p = itemW(i, s); return [p.x + 250, p.y + 30, 1.26]; };
+  const confY = (n, s) => wy(M.c[n].confFocusY, s);
+  const headY = (n, s) => wy(M.c[n].head.y, s);
+  const cardY = (n, i, s) => wy(M.c[n].cards[i].y, s);
+  const FX = SHELL_X;
+  const shots = [
+    [0, 720, 560, 1.0], [8.4, 720, 560, 1.0], [9.3, 720, 560, 1.02],
+    [10.6, ...sideShot(0, 0)], [11.3, ...sideShot(0, 0)],
+    [12.3, FX, 560, 1.36], [16.6, FX, 590, 1.36], [18.0, FX, subA.y - 150, 1.36], [18.9, FX, subA.y - 150, 1.36],
+    [19.9, FX, confY(0, cA), 1.34], [21.5, FX, confY(0, cA) + 6, 1.36],
+    [22.6, 720, 560, 1.0], [35.0, 720, 560, 1.0],
+    [36.1, FX, headY(0, cA), 1.62], [37.6, FX, headY(0, cA) + 4, 1.64],
+    [38.4, FX, VP_TOP + VP_H / 2 - 10, 1.3], [40.9, FX, VP_TOP + VP_H / 2, 1.3],
+    [41.7, FX, cardY(0, 2, tourA) - 20, 1.5], [43.8, FX, cardY(0, 2, tourA) - 12, 1.53],
+    [44.8, ...sideShot(2, tourA)], [45.7, ...sideShot(2, tourA)],
+    [46.6, FX, 560, 1.36], [49.4, FX, 600, 1.36], [50.4, FX, subB.y - 150, 1.36], [51.3, FX, subB.y - 150, 1.36],
+    [52.2, FX, confY(1, cB), 1.34], [53.2, 720, 560, 1.0], [63.0, 720, 560, 1.0],
+    [64.0, FX, headY(1, cB), 1.6], [65.0, FX, headY(1, cB) + 4, 1.62],
+    [66.4, FX, cardY(1, 2, tourB) - 20, 1.5], [68.9, FX, cardY(1, 2, tourB) - 12, 1.53],
+    [70.0, ...sideShot(3, tourB)], [70.9, ...sideShot(3, tourB)],
+    [71.8, FX, 560, 1.36], [74.2, FX, 600, 1.36], [75.2, FX, subC.y - 150, 1.36], [76.1, FX, subC.y - 150, 1.36],
+    [77.0, FX, confY(2, cC), 1.34], [77.9, 720, 560, 1.0], [84.6, 720, 560, 1.0],
+    [85.6, FX, headY(2, cC), 1.6], [86.3, FX, headY(2, cC) + 4, 1.6],
+    [87.3, FX, wy(mC.qsum.y, tourC) + 60, 1.32], [87.8, FX, wy(mC.qsum.y, tourC) + 60, 1.32],
+    [88.7, FX, wy(mC.pre.y, tourC), 1.42], [90.2, FX, wy(mC.pre.y, tourC) - 8, 1.45],
+    [91.3, 720, 560, .94], [DUR, 720, 560, .94],
+  ];
+  shots.forEach(([t, x, y, z], i) => camAt(t, x, y, z, i === 0 ? "lin" : "io"));
+}
+
+// ============================================================
+// 播放控制
+// ============================================================
+const qs = new URLSearchParams(location.search);
+const STILL = qs.has("still");
+const REC = qs.has("rec") || STILL;
+if (REC) document.body.classList.add("rec");
+let T = Math.min(Number(qs.get("t")) || 0, DUR), playing = false, last = performance.now();
+const ctl = $("#ctl"), bPlay = $("#bPlay"), scrub = $("#scrub"), tm = $("#tm");
+scrub.max = DUR;
+function setPlaying(p) { playing = p; bPlay.textContent = p ? "❚❚" : "▶"; }
+function loop(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (playing) { T += dt; if (T >= DUR) { T = DUR; setPlaying(false); } }
+  render(T);
+  if (!scrub._drag) scrub.value = T;
+  tm.textContent = `${T.toFixed(1)} / ${DUR.toFixed(1)}`;
+  requestAnimationFrame(loop);
+}
+bPlay.onclick = () => { if (T >= DUR) T = 0; setPlaying(!playing); };
+$("#bRe").onclick = () => { T = 0; setPlaying(true); };
+scrub.oninput = () => { scrub._drag = true; T = Number(scrub.value); };
+scrub.onchange = () => { scrub._drag = false; };
+let hideTimer = null, ctlLocked = false;
+function poke() { if (ctlLocked) return; ctl.classList.add("vis"); clearTimeout(hideTimer); hideTimer = setTimeout(() => ctl.classList.remove("vis"), 2200); }
+addEventListener("mousemove", poke);
+addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); bPlay.onclick(); }
+  else if (e.key === "r" || e.key === "R") $("#bRe").onclick();
+  else if (e.key === "ArrowRight") T = Math.min(DUR, T + 2);
+  else if (e.key === "ArrowLeft") T = Math.max(0, T - 2);
+  else if (e.key === "h" || e.key === "H") { ctlLocked = !ctlLocked; ctl.classList.toggle("vis", !ctlLocked); }
+  poke();
+});
+window.__demo = { seek: t => { T = t; render(T); }, play: () => setPlaying(true), pause: () => setPlaying(false), get t() { return T; } };
+
+addEventListener("resize", fit);
+fit();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  const M = measure();
+  window.__M = M;
+  build(M);
+  render(T);
+  requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
+  if (STILL) { /* frozen frame for slide embeds */ }
+  else if (REC) setTimeout(() => setPlaying(true), 1500);
+  else if (qs.get("autoplay") !== "0") setPlaying(true);
+  if (!REC) poke();
+});
+</script>
+</body>
+</html>
