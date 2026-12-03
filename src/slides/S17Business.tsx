@@ -1,5 +1,5 @@
 import React from 'react';
-import { Build, CountUpNumber } from '../components/MotionPrimitives';
+import { Build } from '../components/MotionPrimitives';
 import { TitledSlide, type SlideProps } from '../components/Layout';
 
 const LAYERS = [
@@ -56,13 +56,7 @@ export const S17Business: React.FC<SlideProps> = ({ step }) => (
               模擬估算・年案量 15 萬件
             </div>
             <div style={{ marginTop: 18, display: 'flex', alignItems: 'baseline', gap: 14 }}>
-              <CountUpNumber
-                to={45000}
-                run={step >= 2}
-                delay={0.2}
-                duration={1.6}
-                className="stat-sm accent"
-              />
+              <span className="stat-sm accent">45,000</span>
               <span style={{ fontSize: 52, fontWeight: 500, color: 'var(--accent)' }}>小時</span>
             </div>
             <div style={{ marginTop: 16, fontSize: 38, color: 'var(--ink-1)', fontWeight: 500 }}>
@@ -77,14 +71,7 @@ export const S17Business: React.FC<SlideProps> = ({ step }) => (
         <Build step={step} at={3} distance={22}>
           <div style={{ marginTop: 34, paddingTop: 30, borderTop: '1px solid var(--hair)' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
-              <CountUpNumber
-                to={23.7}
-                decimals={1}
-                run={step >= 3}
-                delay={0.2}
-                duration={1.4}
-                className="stat-sm"
-              />
+              <span className="stat-sm">23.7</span>
               <span style={{ fontSize: 52, fontWeight: 500 }}>名</span>
             </div>
             <div style={{ marginTop: 16, fontSize: 38, color: 'var(--ink-1)', fontWeight: 500 }}>

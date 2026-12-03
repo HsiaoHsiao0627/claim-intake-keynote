@@ -1,5 +1,5 @@
 import React from 'react';
-import { Build, BuildMask } from '../components/MotionPrimitives';
+import { Build } from '../components/MotionPrimitives';
 import { DemoStill } from '../components/DemoSlide';
 import type { SlideProps } from '../components/Layout';
 
@@ -31,11 +31,11 @@ const OUTCOMES = [
 export const S09Routing: React.FC<SlideProps> = ({ step }) => (
   <div className="slide" style={{ padding: '100px 112px 92px' }}>
     <div className="slide__head" style={{ marginBottom: 48 }}>
-      <BuildMask step={step} at={0} duration={1.05}>
+      <Build step={step} at={0} distance={0} duration={1.2}>
         <h2 className="headline" style={{ fontSize: 74 }}>
           AI 無權自行修改金額
         </h2>
-      </BuildMask>
+      </Build>
       <Build step={step} at={0} delay={0.2} distance={14}>
         <p className="lede" style={{ marginTop: 18 }}>
           系統只能輸出三種結果，而且三種都留下紀錄。

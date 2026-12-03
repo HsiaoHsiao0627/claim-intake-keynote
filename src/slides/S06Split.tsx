@@ -1,6 +1,7 @@
 import React from 'react';
 import { Build } from '../components/MotionPrimitives';
 import { TitledSlide, type SlideProps } from '../components/Layout';
+import { Illustration } from '../components/Illustration';
 
 const SIDES = [
   {
@@ -20,6 +21,11 @@ const SIDES = [
 ];
 
 export const S06Split: React.FC<SlideProps> = ({ step }) => (
+  <>
+    <div style={{ position: 'absolute', right: 150, top: 104, zIndex: 2 }}>
+      <Illustration name="handoff" show={step >= 0} width={250} tint="clay" delay={0.4} />
+    </div>
+
   <TitledSlide
     step={step}
     headline="前 80% 交給 AI，最後 20% 留給人"
@@ -90,4 +96,5 @@ export const S06Split: React.FC<SlideProps> = ({ step }) => (
       ))}
     </div>
   </TitledSlide>
+  </>
 );

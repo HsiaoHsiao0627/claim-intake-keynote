@@ -1,5 +1,5 @@
 import React from 'react';
-import { Build, BuildMask } from './MotionPrimitives';
+import { Build } from './MotionPrimitives';
 
 export interface SlideProps {
   step: number;
@@ -30,9 +30,9 @@ export const TitledSlide: React.FC<TitledSlideProps> = ({
 }) => (
   <div className="slide">
     <div className="slide__head" style={{ marginBottom: gap }}>
-      <BuildMask step={step} at={0} duration={1.05}>
+      <Build step={step} at={0} distance={0} duration={1.2}>
         <h2 className="headline">{headline}</h2>
-      </BuildMask>
+      </Build>
       {lede && (
         <Build step={step} at={0} delay={0.22} distance={16}>
           <p className="lede" style={{ marginTop: 24, maxWidth: 1240 }}>

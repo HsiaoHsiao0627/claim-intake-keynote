@@ -1,6 +1,7 @@
 import React from 'react';
 import { Build, BuildMask } from '../components/MotionPrimitives';
 import { CenterSlide, TeamLine, type SlideProps } from '../components/Layout';
+import { Illustration } from '../components/Illustration';
 
 /** Height on the 1920x1080 stage; the asset is 1597x1300. */
 const LOGO_H = 142;
@@ -42,6 +43,10 @@ export const S01Cover: React.FC<SlideProps> = ({ step }) => (
         讓理賠人員 1 分鐘拿到有依據的核賠建議
       </p>
     </Build>
+
+    <div style={{ position: 'absolute', right: 150, bottom: 150 }}>
+      <Illustration name="handDoc" show={step >= 1} width={190} tint="clay" delay={0.3} />
+    </div>
 
     <div style={{ position: 'absolute', bottom: 108 }}>
       <Build step={step} at={1} delay={0.32} distance={12}>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Build, CountUpNumber, Hairline } from '../components/MotionPrimitives';
+import { Build, Hairline } from '../components/MotionPrimitives';
 import { CenterSlide, type SlideProps } from '../components/Layout';
 
 /**
@@ -17,14 +17,7 @@ export const S03Caseload: React.FC<SlideProps> = ({ step }) => (
 
     <Build step={step} at={0} delay={0.18} distance={28} duration={0.9}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
-        <CountUpNumber
-          to={155.6}
-          decimals={1}
-          run={step >= 0}
-          delay={0.35}
-          duration={1.8}
-          className="stat accent"
-        />
+        <span className="stat accent">155.6</span>
         <span style={{ fontSize: 114, fontWeight: 500, color: 'var(--accent)' }}>萬次</span>
       </div>
     </Build>

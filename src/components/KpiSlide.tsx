@@ -1,5 +1,5 @@
 import React from 'react';
-import { Build, CountUpNumber, Hairline } from './MotionPrimitives';
+import { Build, Hairline } from './MotionPrimitives';
 
 interface KpiSlideProps {
   step: number;
@@ -19,25 +19,22 @@ export const KpiSlide: React.FC<KpiSlideProps> = ({
   footnote,
 }) => (
   <div className="slide slide--center">
-    <Build step={step} at={0} distance={28} duration={0.9}>
-      <CountUpNumber
-        to={value}
-        decimals={decimals}
-        run={step >= 0}
-        delay={0.25}
-        duration={1.7}
-        suffix="%"
-        className="stat accent"
-      />
+    <Build step={step} at={0} distance={0} duration={1.3}>
+      <span className="stat accent">{value.toFixed(decimals)}%</span>
     </Build>
+
+    {/* The rule drawing itself in carries the emphasis the counting used to. */}
+    <div style={{ width: 360, marginTop: 40 }}>
+      <Hairline step={step} at={0} delay={0.7} color="var(--accent)" />
+    </div>
 
     <Build step={step} at={1} distance={18}>
       <h2
         style={{
-          marginTop: 58,
+          marginTop: 46,
           fontSize: 68,
-          fontWeight: 600,
-          letterSpacing: '-0.015em',
+          fontWeight: 500,
+          letterSpacing: '-0.01em',
         }}
       >
         {title}
@@ -45,7 +42,7 @@ export const KpiSlide: React.FC<KpiSlideProps> = ({
     </Build>
 
     <Build step={step} at={1} delay={0.18} distance={14}>
-      <p className="caption" style={{ marginTop: 26, maxWidth: 1080 }}>
+      <p className="caption" style={{ marginTop: 26, maxWidth: 1280 }}>
         {detail}
       </p>
     </Build>

@@ -18,9 +18,9 @@
   --hair-soft: #ece8dd;
 
   /* Only the three-way routing page is allowed to use all of these. */
-  --green: #1f8a5b;
+  --green: #788c5d;
   --red: #b5453a;
-  --amber: #c2791f;
+  --amber: #c2914a;
 
   --ink-1: var(--slate);
   --ink-2: var(--stone);
@@ -29,7 +29,12 @@
   /* Set per slide by App.tsx. Every page has exactly ONE accent. */
   --accent: var(--clay);
 
-  /* 宋體 throughout: the deck is read from the back of a large hall. */
+  /*
+   * 宋體 throughout, including labels and figures: the deck is read from
+   * the back of a large hall, and mixing a second face at 24-28px costs
+   * more legibility than the contrast is worth. --font-sans is kept as an
+   * alias so older rules keep working; it is NOT a sans face.
+   */
   --font-serif: 'Noto Serif TC', 'Source Han Serif TC', 'Songti TC', SimSun,
     'MingLiU', serif;
   --font-sans: var(--font-serif);
@@ -92,15 +97,22 @@ body,
 }
 
 /* A breath of warmth at the top. Never a gradient field. */
+/* The page is flat paper. No wash, no vignette. */
 .stage-wash {
+  display: none;
+}
+
+/* Small locator in the top-left, so the deck never needs section dividers. */
+.chapter-tag {
   position: absolute;
-  inset: 0;
+  top: 58px;
+  left: 112px;
+  z-index: 5;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
   pointer-events: none;
-  background: radial-gradient(
-    1200px 560px at 50% -14%,
-    color-mix(in srgb, var(--accent) 7%, transparent),
-    transparent 70%
-  );
 }
 
 /* ============================ Type scale ============================ */
@@ -108,18 +120,18 @@ body,
 .display {
   font-family: var(--font-serif);
   font-size: 132px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.005em;
   color: var(--ink-1);
 }
 
 .headline {
   font-family: var(--font-serif);
   font-size: 84px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.3;
-  letter-spacing: -0.008em;
+  letter-spacing: 0;
   color: var(--ink-1);
 }
 
@@ -151,30 +163,30 @@ body,
   color: var(--ink-2);
 }
 
-/* Numbers stay in the sans for tabular figures. */
+/* Figures carry the message, so they are large — but not heavy. */
 .stat {
-  font-size: 300px;
-  font-weight: 600;
-  line-height: 0.9;
-  letter-spacing: -0.04em;
+  font-size: 280px;
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
 
 .stat-md {
-  font-size: 180px;
-  font-weight: 600;
+  font-size: 170px;
+  font-weight: 400;
   line-height: 0.95;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--ink-1);
 }
 
 .stat-sm {
-  font-size: 120px;
-  font-weight: 600;
+  font-size: 116px;
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--ink-1);
 }
@@ -262,7 +274,7 @@ body,
 
 .row__title {
   font-size: 46px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.3;
   letter-spacing: -0.008em;
   color: var(--ink-1);
@@ -377,7 +389,9 @@ body,
   overflow: hidden;
   background: #fff;
   border: 1px solid var(--hair);
-  box-shadow: 0 32px 70px rgba(20, 20, 19, 0.1), 0 4px 14px rgba(20, 20, 19, 0.05);
+  /* A hairline, not a product shot: the green UI inside does the
+     separating, so the frame does not need to float. */
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
 }
 
 .browser__chrome {

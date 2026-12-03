@@ -1,6 +1,7 @@
 import React from 'react';
 import { Build } from '../components/MotionPrimitives';
 import { TitledSlide, type SlideProps } from '../components/Layout';
+import { Illustration } from '../components/Illustration';
 
 const COMPARE = [
   {
@@ -23,6 +24,11 @@ const COMPARE = [
 const GRID = '220px 1fr 1fr';
 
 export const S05BlackBox: React.FC<SlideProps> = ({ step }) => (
+  <>
+    <div style={{ position: 'absolute', right: 214, top: 118, zIndex: 2 }}>
+      <Illustration name="boxes" show={step >= 0} width={290} tint="sage" delay={0.4} />
+    </div>
+
   <TitledSlide
     step={step}
     headline={
@@ -90,4 +96,5 @@ export const S05BlackBox: React.FC<SlideProps> = ({ step }) => (
       ))}
     </div>
   </TitledSlide>
+  </>
 );

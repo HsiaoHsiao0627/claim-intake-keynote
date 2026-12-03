@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Build, BuildMask } from './MotionPrimitives';
+import { Build } from './MotionPrimitives';
 import { STATIC_MODE } from '../utils';
 
 /**
@@ -215,11 +215,18 @@ export const DemoSlide: React.FC<DemoSlideProps> = ({
         </div>
       </Build>
 
-      <BuildMask step={step} at={0} delay={0.1} duration={1} style={{ marginTop: 16 }}>
+      <Build
+        step={step}
+        at={0}
+        delay={0.1}
+        distance={0}
+        duration={1.2}
+        style={{ marginTop: 16 }}
+      >
         <h2 className="headline" style={{ fontSize: 62 }}>
           {headline}
         </h2>
-      </BuildMask>
+      </Build>
 
       <Build step={step} at={0} delay={0.3} distance={12}>
         <p className="caption" style={{ marginTop: 18, fontSize: 33 }}>

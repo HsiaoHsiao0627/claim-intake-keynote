@@ -2,8 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, type MotionStyle } from 'framer-motion';
 import { STATIC_MODE } from '../utils';
 
-/** Apple Keynote physics: fast start, long settle, zero overshoot. */
-export const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+/**
+ * Slow, soft, almost no travel. Opacity does the work of appearing;
+ * movement is only a grace note. The old Keynote curve (fast start, long
+ * settle) made every element feel like it was being presented.
+ */
+export const CLAUDE_EASE = [0.4, 0, 0.2, 1] as const;
 
 /* ------------------------------------------------------------------ *
  * Build
@@ -32,8 +36,8 @@ export const Build: React.FC<BuildProps> = ({
   at = 0,
   step,
   delay = 0,
-  distance = 24,
-  duration = 0.78,
+  distance = 8,
+  duration = 1,
   children,
   className = '',
   style,
@@ -50,7 +54,7 @@ export const Build: React.FC<BuildProps> = ({
     <motion.div
       initial={{ opacity: 0, y: distance }}
       animate={shown ? { opacity: 1, y: 0 } : { opacity: 0, y: distance }}
-      transition={{ duration, delay: shown ? delay : 0, ease: APPLE_EASE }}
+      transition={{ duration, delay: shown ? delay : 0, ease: CLAUDE_EASE }}
       className={className}
       style={style}
     >
@@ -74,7 +78,7 @@ export const BuildMask: React.FC<BuildMaskProps> = ({
   at = 0,
   step,
   delay = 0,
-  duration = 1,
+  duration = 1.4,
   children,
   className = '',
   style,
@@ -92,7 +96,7 @@ export const BuildMask: React.FC<BuildMaskProps> = ({
       <motion.div
         initial={{ y: '110%' }}
         animate={{ y: shown ? '0%' : '110%' }}
-        transition={{ duration, delay: shown ? delay : 0, ease: APPLE_EASE }}
+        transition={{ duration, delay: shown ? delay : 0, ease: CLAUDE_EASE }}
       >
         {children}
       </motion.div>
@@ -201,7 +205,7 @@ export const Hairline: React.FC<HairlineProps> = ({
   at = 0,
   step,
   delay = 0,
-  color = 'rgba(255,255,255,0.14)',
+  color = 'var(--hair)',
   width = '100%',
   style,
 }) => {
@@ -210,7 +214,7 @@ export const Hairline: React.FC<HairlineProps> = ({
     <motion.div
       initial={{ scaleX: STATIC_MODE ? 1 : 0 }}
       animate={{ scaleX: shown ? 1 : 0 }}
-      transition={{ duration: 0.9, delay: shown ? delay : 0, ease: APPLE_EASE }}
+      transition={{ duration: 1.2, delay: shown ? delay : 0, ease: CLAUDE_EASE }}
       style={{ width, height: 1, background: color, transformOrigin: 'left center', ...style }}
     />
   );

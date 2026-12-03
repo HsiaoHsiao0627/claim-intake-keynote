@@ -1,5 +1,5 @@
 import React from 'react';
-import { Build, BuildMask, Hairline } from '../components/MotionPrimitives';
+import { Build, Hairline } from '../components/MotionPrimitives';
 import type { SlideProps } from '../components/Layout';
 
 /**
@@ -64,11 +64,11 @@ const SOURCES = [
 export const S07Architecture: React.FC<SlideProps> = ({ step }) => (
   <div className="slide" style={{ padding: '80px 88px 72px' }}>
     <div className="slide__head" style={{ marginBottom: 30 }}>
-      <BuildMask step={step} at={0} duration={1.05}>
+      <Build step={step} at={0} distance={0} duration={1.2}>
         <h2 className="headline" style={{ fontSize: 66 }}>
           整套系統，從資料長上來
         </h2>
-      </BuildMask>
+      </Build>
     </div>
 
     <div style={{ flex: 1, display: 'flex', gap: 40, minHeight: 0 }}>

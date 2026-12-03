@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { SLIDES_META } from './data/slidesData';
-import { APPLE_EASE } from './components/MotionPrimitives';
+import { CLAUDE_EASE } from './components/MotionPrimitives';
 import type { SlideProps } from './components/Layout';
 import { PRINT_MODE, STATIC_MODE } from './utils';
 import { S01Cover } from './slides/S01Cover';
@@ -64,6 +64,12 @@ const IDLE_MS = 2200;
  * Print layout: every slide stacked, one per physical page. Used by
  * `npm run pdf` and by anyone hitting ?print=1 and pressing Ctrl-P.
  */
+/** The cover carries the funding logo and the close is a full stop. */
+function chapterTagFor(meta: (typeof SLIDES_META)[number], index: number) {
+  if (index === 0 || meta.title === '缺工不缺效率') return null;
+  return `${String(meta.id).padStart(2, '0')} · ${meta.act.split('｜').pop()}`;
+}
+
 function PrintDeck() {
   useEffect(() => {
     document.documentElement.classList.add('print-mode');
@@ -81,6 +87,9 @@ function PrintDeck() {
             style={{ ['--accent' as string]: meta.accent } as React.CSSProperties}
           >
             <div className="stage-wash" />
+            {chapterTagFor(meta, i) && (
+              <div className="chapter-tag">{chapterTagFor(meta, i)}</div>
+            )}
             <Slide step={meta.builds - 1} />
           </div>
         );
@@ -214,12 +223,16 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [goNext, goPrev, jumpTo, replay, toggleFullscreen, showGrid, index, total]);
 
+  const chapterTag = chapterTagFor(meta, index);
+
   const hudHidden = pinnedHidden || (idle && !showGrid && !showNotes);
 
   return (
     <div className={`deck-viewport ${hudHidden ? 'pointer-hidden' : ''}`}>
       <div className="deck-stage">
         <div className="stage-wash" />
+
+        {chapterTag && <div className="chapter-tag">{chapterTag}</div>}
 
         {STATIC_MODE ? (
           <div style={{ width: '100%', height: '100%', position: 'relative' }}>
@@ -232,7 +245,7 @@ export function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.3, ease: APPLE_EASE }}
+              transition={{ duration: 0.5, ease: CLAUDE_EASE }}
               style={{ width: '100%', height: '100%', position: 'relative' }}
             >
               <ActiveSlide step={step} />
@@ -334,7 +347,7 @@ export function App() {
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 24 }}
-            transition={{ duration: 0.25, ease: APPLE_EASE }}
+            transition={{ duration: 0.25, ease: CLAUDE_EASE }}
             className="notes-drawer"
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
