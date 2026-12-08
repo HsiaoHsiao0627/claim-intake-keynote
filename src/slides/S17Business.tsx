@@ -56,14 +56,14 @@ export const S17Business: React.FC<SlideProps> = ({ step }) => (
               模擬估算・年案量 15 萬件
             </div>
             <div style={{ marginTop: 18, display: 'flex', alignItems: 'baseline', gap: 14 }}>
-              <span className="stat-sm accent">45,000</span>
+              <span className="stat-sm accent">47,500</span>
               <span style={{ fontSize: 52, fontWeight: 500, color: 'var(--accent)' }}>小時</span>
             </div>
             <div style={{ marginTop: 16, fontSize: 38, color: 'var(--ink-1)', fontWeight: 500 }}>
               每年釋放的重複初審工時
             </div>
             <div style={{ marginTop: 10, fontSize: 26, color: 'var(--ink-3)' }}>
-              15 萬件 ×（人工平均 20 分 − AI 2 分）÷ 60
+              15 萬件 ×（人工平均 20 分 − AI 1 分）÷ 60
             </div>
           </div>
         </Build>
@@ -71,14 +71,14 @@ export const S17Business: React.FC<SlideProps> = ({ step }) => (
         <Build step={step} at={3} distance={22}>
           <div style={{ marginTop: 34, paddingTop: 30, borderTop: '1px solid var(--hair)' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
-              <span className="stat-sm">23.7</span>
+              <span className="stat-sm">25.0</span>
               <span style={{ fontSize: 52, fontWeight: 500 }}>名</span>
             </div>
             <div style={{ marginTop: 16, fontSize: 38, color: 'var(--ink-1)', fontWeight: 500 }}>
               相當於不增員，就多出的全職審核戰力
             </div>
             <div style={{ marginTop: 10, fontSize: 26, color: 'var(--ink-3)' }}>
-              45,000 ÷ 1,900 工時／人年
+              47,500 ÷ 1,900 工時／人年
             </div>
           </div>
         </Build>

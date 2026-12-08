@@ -59,6 +59,8 @@ const SLIDE_COMPONENTS: React.FC<SlideProps>[] = [
 ];
 
 const IDLE_MS = 2200;
+/** Gap between build steps once a page lands. */
+const BUILD_INTERVAL_MS = 800;
 
 /**
  * Print layout: every slide stacked, one per physical page. Used by
@@ -156,30 +158,32 @@ export function App() {
   /* ---- Build-step navigation: space advances the build, then the slide ---- */
 
   const goNext = useCallback(() => {
-    if (step < meta.builds - 1) {
-      setStep(step + 1);
-    } else if (index < total - 1) {
-      setIndex(index + 1);
-      setStep(0);
-    }
-  }, [step, index, total, meta.builds]);
+    if (index < total - 1) setIndex(index + 1);
+  }, [index, total]);
 
   const goPrev = useCallback(() => {
-    if (step > 0) {
-      setStep(step - 1);
-    } else if (index > 0) {
-      setIndex(index - 1);
-      setStep(SLIDES_META[index - 1].builds - 1);
-    }
-  }, [step, index]);
+    if (index > 0) setIndex(index - 1);
+  }, [index]);
 
   const jumpTo = useCallback((i: number) => {
     setIndex(i);
-    setStep(0);
   }, []);
 
-  const replay = useCallback(() => {
+  /*
+   * The build steps play themselves out as soon as the page arrives. The
+   * presenter advances pages, not paragraphs, so the arrow key never has
+   * to be pressed in time with a sentence.
+   */
+  useEffect(() => {
+    if (STATIC_MODE) return;
     setStep(0);
+    const timers = Array.from({ length: meta.builds - 1 }, (_, i) =>
+      window.setTimeout(() => setStep(i + 1), (i + 1) * BUILD_INTERVAL_MS)
+    );
+    return () => timers.forEach(window.clearTimeout);
+  }, [index, replayKey, meta.builds]);
+
+  const replay = useCallback(() => {
     setReplayKey((k) => k + 1);
   }, []);
 
@@ -259,9 +263,9 @@ export function App() {
         <button
           className="hud-btn"
           onClick={goPrev}
-          disabled={index === 0 && step === 0}
-          title="上一步 (← / Backspace)"
-          style={{ opacity: index === 0 && step === 0 ? 0.35 : 1 }}
+          disabled={index === 0}
+          title="上一頁 (← / Backspace)"
+          style={{ opacity: index === 0 ? 0.35 : 1 }}
         >
           <ChevronLeft size={16} />
         </button>
@@ -284,9 +288,9 @@ export function App() {
         <button
           className="hud-btn"
           onClick={goNext}
-          disabled={index === total - 1 && step === meta.builds - 1}
-          title="下一步 (→ / 空白鍵)"
-          style={{ opacity: index === total - 1 && step === meta.builds - 1 ? 0.35 : 1 }}
+          disabled={index === total - 1}
+          title="下一頁 (→ / 空白鍵)"
+          style={{ opacity: index === total - 1 ? 0.35 : 1 }}
         >
           <ChevronRight size={16} />
         </button>
@@ -401,7 +405,7 @@ export function App() {
                 lineHeight: 1.7,
               }}
             >
-              空白鍵／→ 推進一個段落 · ←/Backspace 倒退 · ↑↓ 整頁跳轉 · R 重播 · N 講稿 · G 總覽 ·
+              空白鍵／→ 下一頁 · ←/Backspace 上一頁 · 進頁後動畫自動播完 · R 重播本頁 · N 講稿 · G 總覽 ·
               F 全螢幕 · H 固定隱藏控制列
             </div>
           </motion.aside>

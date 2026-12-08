@@ -5,13 +5,13 @@ import { TitledSlide, type SlideProps } from '../components/Layout';
 /** Q&A backup. Not part of the 8-minute run. */
 const ROWS = [
   { name: '道路救援', total: '1,039', train: '700', holdout: '339' },
-  { name: '汽車第三人責任險', total: '1,041', train: '700', holdout: '341' },
-  { name: '合計', total: '2,080', train: '1,400', holdout: '680', strong: true },
+  { name: '汽車第三人責任險', total: '1,041', train: '700', holdout: '297' },
+  { name: '合計', total: '2,080', train: '1,400', holdout: '636', strong: true },
 ];
 
 const USES = [
   { n: '636 筆', what: '受理資格判定盲測 ── P15 的 100%' },
-  { n: '224 筆', what: '可逐筆比對核定金額的標準案 ── P14 的 93.3%' },
+  { n: '224 筆', what: '道路救援險收費標準案件 ── P14 的 93.3%' },
   { n: '969 份', what: '近十年民事判決，全數納入知識庫，不參與訓練切分' },
 ];
 
@@ -40,7 +40,7 @@ export const S19DataSplit: React.FC<SlideProps> = ({ step }) => (
             <span>險種</span>
             <span>總筆數</span>
             <span>訓練</span>
-            <span>驗證（未見）</span>
+            <span>驗證筆數</span>
           </div>
 
           {ROWS.map((r) => (
